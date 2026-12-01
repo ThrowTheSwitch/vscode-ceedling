@@ -33,6 +33,12 @@ suite('debugTarget', () => {
         assert.deepStrictEqual(debugTarget([{ kind: 'project', projectKey: 'p', files: [fileA, fileB] }]), { file: fileA, severalFiles: true });
     });
 
+    // A folder of the test file hierarchy plans each of its files.
+    test('several file entries of one project debug the first and say there were several', () => {
+        const plan: RunPlanEntry[] = [{ kind: 'file', projectKey: 'p', file: fileA }, { kind: 'file', projectKey: 'p', file: fileB }];
+        assert.deepStrictEqual(debugTarget(plan), { file: fileA, severalFiles: true });
+    });
+
     test('files with the same path in different projects are different files', () => {
         const plan: RunPlanEntry[] = [{ kind: 'file', projectKey: 'p', file: fileA }, { kind: 'file', projectKey: 'q', file: otherA }];
         assert.deepStrictEqual(debugTarget(plan), { file: fileA, severalFiles: true });

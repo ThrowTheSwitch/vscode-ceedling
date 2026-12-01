@@ -54,12 +54,14 @@ suite('Extension against a fake Ceedling', function () {
         .split('\n').filter((line) => line !== '').map((line) => JSON.parse(line) as string[]);
 
     // Runs the items, recording each result by item id. `whileRunning` may cancel the run.
-    async function run(ids: string[], whileRunning?: (cancel: () => void) => Promise<void>, coverage?: CoveragePlugin): Promise<Map<string, ReportedResult[]>> {
+    async function run(
+        ids: string[] | undefined, whileRunning?: (cancel: () => void) => Promise<void>, coverage?: CoveragePlugin, excluded: string[] = [],
+    ): Promise<Map<string, ReportedResult[]>> {
         const results = new Map<string, ReportedResult[]>();
         const listener = controller.onDidReport((result) => { results.set(result.item.id, [...(results.get(result.item.id) ?? []), result]); });
         const source = new vscode.CancellationTokenSource();
         try {
-            const running = controller.run(new vscode.TestRunRequest(ids.map(item)), source.token, coverage);
+            const running = controller.run(new vscode.TestRunRequest(ids?.map(item), excluded.map(item)), source.token, coverage);
             await whileRunning?.(() => { source.cancel(); });
             await running;
         } finally {
@@ -320,21 +322,22 @@ suite('Extension against a fake Ceedling', function () {
             items().forEach((root) => roots.push(root.id));
             assert.deepStrictEqual(roots, ['test/']);
             const folder = item('test/');
-            assert.strictEqual(folder.label, 'test');
+            assert.strictEqual(folder.label, 'test/');
             assert.strictEqual(folder.uri?.toString(), fileUri('test').toString());
             assert.strictEqual(item('test/test_calc.c').parent, folder);
-            const before = invocations().length;
+            const tasks = async (ids: string[] | undefined, excluded: string[]) => {
+                const before = invocations().length;
+                await run(ids, undefined, undefined, excluded);
+                return invocations().slice(before).filter((args) => args[0]?.startsWith('test:')).map((args) => args[0]);
+            };
             // test_slow.c hangs.
-            const source = new vscode.CancellationTokenSource();
-            await controller.run(new vscode.TestRunRequest([folder], [item('test/test_slow.c')]), source.token);
-            source.dispose();
-            assert.deepStrictEqual(invocations().slice(before).filter((args) => args[0]?.startsWith('test:')).map((args) => args[0]),
-                ['test:test/test_broken.c', 'test:test/test_calc.c', 'test:test/test_unreported.c']);
+            assert.deepStrictEqual(await tasks(['test/'], ['test/test_slow.c']), ['test:test/test_broken.c', 'test:test/test_calc.c', 'test:test/test_unreported.c']);
+            assert.deepStrictEqual(await tasks(undefined, ['test/']), [], 'an excluded folder excludes each of its files');
         } finally {
             await settings.update('testFileHierarchy', undefined, vscode.ConfigurationTarget.WorkspaceFolder);
             await controller.whenDiscovered();
         }
-        assert.ok(item('test/test_calc.c').parent === undefined, 'the files are back at the root');
+        assert.strictEqual(item('test/test_calc.c').parent, undefined, 'the files are back at the root');
     });
 
     test('a new test file on disk is discovered, and a deleted one goes', async () => {

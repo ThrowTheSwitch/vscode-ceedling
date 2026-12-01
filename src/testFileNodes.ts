@@ -1,22 +1,23 @@
 // A project's test files as the Testing view's nodes: each file's test functions and parametrized
 // cases, found in its source, with pretty labels when they're on. A file nested under its folders
-// drops its path from its label. Ids name tests as Ceedling's report does, `file::function` and
+// drops its path from its label, unless the file is outside the project. Ids name tests as Ceedling's report does, `file::function` and
 // `file::function(args)`. It has no `vscode` dependency.
 import util from 'util';
 import { buildFileLabelRegex, buildTestLabelRegex } from './ceedlingOutputParsing';
 import type { LoadedProject } from './ceedlingProjectConfig';
 import { type EngineIo, readText } from './engineFileSystem';
+import { pathInProject } from './testFileHierarchy';
 import type { CeedlingFileNode } from './testModel';
 import { discoverTests } from './unityTestDiscovery';
 
-// `nested` when the Testing view nests each file under its folders, which already show its path.
-export type FileLabels = { prettyTests: boolean, prettyFiles: boolean, nested: boolean };
+// `hierarchy` when the Testing view nests each file under its folders, which already show its path.
+export type NodeLabels = { prettyTests: boolean, prettyFiles: boolean, hierarchy: boolean };
 
 // `source`, when given, stands in for the contents of a single file. Sources are read concurrently,
 // within the engine's shared read limit, then parsed in listed order. A file that can't be read or
 // parsed is left out, with a warning.
 export async function testFileNodes(
-    io: EngineIo, project: LoadedProject, files: readonly string[], labels: FileLabels, source?: string,
+    io: EngineIo, project: LoadedProject, files: readonly string[], labels: NodeLabels, source?: string,
 ): Promise<CeedlingFileNode[]> {
     const options = { testPrefix: project.state.testPrefix, useParamTests: project.state.useParamTests };
     const testLabel = labels.prettyTests ? labelRegex(io, () => buildTestLabelRegex(project.state.testPrefix)) : undefined;
@@ -50,7 +51,7 @@ export async function testFileNodes(
         }
         nodes.push({
             id: file,
-            label: label(fileLabel, labels.nested ? io.paths.basename(file) : file),
+            label: label(fileLabel, labels.hierarchy && pathInProject(absPath, project.absPath, io.paths) !== undefined ? io.paths.basename(absPath) : file),
             absPath,
             projectKey: project.key,
             functions: discovered.tests.map((test) => ({

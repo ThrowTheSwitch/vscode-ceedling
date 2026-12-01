@@ -345,6 +345,27 @@ suite('CeedlingEngine.discover', () => {
         assert.strictEqual(pretty.label, 'calc');
     });
 
+    test('a nested test file keeps its short label when an edit reparses it', async () => {
+        const { engine } = await discovered(new FakeCeedling(), { settings: { prettyTestFileLabel: false, testFileHierarchy: true } });
+        assert.strictEqual((await engine.rediscoverFile('default', 'test/test_calc.c', 'void test_only(void) {}\n'))?.label, 'test_calc.c');
+    });
+
+    // The hierarchy has no folder for a file outside the project, so its label keeps its path.
+    test('a test file outside the project keeps its path in the hierarchy', async () => {
+        const world = new FakeCeedling();
+        world.testFiles = ['../shared/test/test_shared.c'];
+        world.write('/shared/test/test_shared.c', 'void test_one(void) {}\n');
+        const { file } = await discovered(world, { settings: { prettyTestFileLabel: false, testFileHierarchy: true } });
+        assert.strictEqual(file.label, '../shared/test/test_shared.c');
+    });
+
+    test('a test file listed by an absolute path inside the project drops its path in the hierarchy', async () => {
+        const world = new FakeCeedling();
+        world.testFiles = [`${WS}/test/test_calc.c`];
+        const { file } = await discovered(world, { settings: { prettyTestFileLabel: false, testFileHierarchy: true } });
+        assert.strictEqual(file.label, 'test_calc.c');
+    });
+
     test("each project's configured mixins are passed lowest to highest, before the bundled mixin", async () => {
         const world = new FakeCeedling();
         await discovered(world, { settings: { projects: [{ path: '.', debugLaunchConfig: 'dbg', mixins: ['gcc', 'cov.yml'] }] } });
