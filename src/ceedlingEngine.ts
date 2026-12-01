@@ -474,22 +474,24 @@ export class CeedlingEngine {
         }
         const { ceedling } = check;
         const { capabilities } = ceedling;
-        if (project.ambiguousProjectFile && capabilities.ceedlingYml) {
+        // The extension passes --project, which loads either project file on any version. It still
+        // refuses what Ceedling's own lookup would, so the Testing view matches the command line.
+        // Only an exact release can say so. A guessed one loads, as --project does.
+        const lookup = ceedling.exactRelease ? capabilities.ceedlingYml : undefined;
+        if (project.ambiguousProjectFile && lookup === true) {
             return {
                 kind: 'error',
                 message: `Both project.yml and ceedling.yml exist in ${project.absPath}, so Ceedling can't tell which is project '${project.key}'. ` +
                     `Remove or rename one, or name the one to use in ceedlingExplorer.projects[].path.`,
             };
         }
-        // A lone ceedling.yml fails before 1.2.0, as when Ceedling looks for a project file itself.
-        // Only the --project the extension always passes would load it. A path already naming
-        // another yml can't name ceedling.yml too.
-        if (project.alternateByDefault && !capabilities.ceedlingYml) {
+        // A path already naming another YAML file can't name ceedling.yml too.
+        if (project.alternateByDefault && lookup === false) {
             const nameIt = project.ymlFileName === project.projectFileName ? ', name it in ceedlingExplorer.projects[].path,' : '';
             return {
                 kind: 'error',
-                message: `Only ceedling.yml exists in ${project.absPath}, and Ceedling before ${firstRelease('ceedlingYml')} looks only for project.yml, ` +
-                    `so it can't find project '${project.key}'. Rename it project.yml${nameIt} or use Ceedling ${firstRelease('ceedlingYml')} or later.`,
+                message: `Only ceedling.yml exists in ${project.absPath}, and Ceedling before ${firstRelease('ceedlingYml')} looks only for project.yml. ` +
+                    `Rename it project.yml${nameIt} or use Ceedling ${firstRelease('ceedlingYml')} or later.`,
             };
         }
         // The last discovery's state is known only while the configuration it came from is unchanged.

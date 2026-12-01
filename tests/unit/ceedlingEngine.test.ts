@@ -451,7 +451,7 @@ suite('CeedlingEngine.discover', () => {
     // A launcher handing off finds the project file, but the installation it hands to looks again
     // in its own process, so that installation's release decides. The projectfiles validation
     // suite shows it for WHICH_CEEDLING.
-    test('a launcher from 1.2.0 handing off to 1.1.10 still finds no lone ceedling.yml', async () => {
+    test('a 1.2.2 launcher handing off to 1.1.10 still finds no lone ceedling.yml', async () => {
         const world = new FakeCeedling();
         runsAnotherCeedling(world, launching('1.2.2', '1.1.10'));
         world.files.delete(`${WS}/project.yml`);
@@ -459,17 +459,26 @@ suite('CeedlingEngine.discover', () => {
         await assert.rejects(makeEngine(world).discover(), (e: unknown) => e instanceof CeedlingLoadError && /Only ceedling\.yml exists/.test(e.message));
     });
 
-    test('a launcher from 1.2.0 handing off to 1.1.10 loads project.yml beside ceedling.yml', async () => {
+    test('a 1.2.2 launcher handing off to 1.1.10 loads project.yml beside ceedling.yml', async () => {
         const world = new FakeCeedling();
         runsAnotherCeedling(world, launching('1.2.2', '1.1.10'));
         world.write(`${WS}/ceedling.yml`, ':project: {}\n');
         assert.strictEqual((await discovered(world)).projects.length, 1);
     });
 
-    test('a launcher before 1.2.0 handing off to 1.2.2 finds a lone ceedling.yml', async () => {
+    // A launcher before 1.2.2 reports its own release for another build, so the release is a
+    // guess. The project then loads through --project, as before either check existed.
+    test('with a guessed release, a lone ceedling.yml loads', async () => {
         const world = new FakeCeedling();
-        runsAnotherCeedling(world, launching('1.1.10', '1.2.2'));
+        runsAnotherCeedling(world, launching('1.1.10-85ec551', '1.1.10-13a540f'));
         world.files.delete(`${WS}/project.yml`);
+        world.write(`${WS}/ceedling.yml`, ':project: {}\n');
+        assert.strictEqual((await discovered(world)).projects.length, 1);
+    });
+
+    test('with a guessed release, project.yml beside ceedling.yml loads', async () => {
+        const world = new FakeCeedling();
+        runsAnotherCeedling(world, launching('1.2.1-47d2c5e', '1.2.1-13a540f'));
         world.write(`${WS}/ceedling.yml`, ':project: {}\n');
         assert.strictEqual((await discovered(world)).projects.length, 1);
     });
