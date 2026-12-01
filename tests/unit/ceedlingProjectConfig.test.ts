@@ -25,8 +25,8 @@ suite('projectsFromSettings', () => {
     test('with no projects configured, one default project sits at the workspace root', async () => {
         const projects = await projectsFromSettings({ projects: [], mixins: ['gcc'] }, '/ws', 'linux', anyDirectory, noFiles);
         assert.deepStrictEqual(projects, [{
-            key: 'default', absPath: '/ws', projectFileName: 'project.yml', ymlFileName: 'project.yml',
-            ambiguousProjectFile: false, debugLaunchConfig: 'ceedling', mixins: ['gcc'],
+            key: 'default', name: undefined, absPath: '/ws', projectFileName: 'project.yml', ymlFileName: 'project.yml',
+            ambiguousProjectFile: false, alternateByDefault: false, debugLaunchConfig: 'ceedling', mixins: ['gcc'],
         }]);
     });
 
@@ -40,8 +40,8 @@ suite('projectsFromSettings', () => {
     test('a directory path is keyed by that path and uses project.yml', async () => {
         const [project] = await projectsFromSettings({ projects: [{ path: 'fw/app', debugLaunchConfig: 'dbg' }], mixins: [] }, '/ws', 'linux', anyDirectory, noFiles);
         assert.deepStrictEqual(project, {
-            key: 'fw/app', absPath: '/ws/fw/app', projectFileName: 'project.yml', ymlFileName: 'project.yml',
-            ambiguousProjectFile: false, debugLaunchConfig: 'dbg', mixins: [],
+            key: 'fw/app', name: undefined, absPath: '/ws/fw/app', projectFileName: 'project.yml', ymlFileName: 'project.yml',
+            ambiguousProjectFile: false, alternateByDefault: false, debugLaunchConfig: 'dbg', mixins: [],
         });
     });
 
@@ -50,6 +50,14 @@ suite('projectsFromSettings', () => {
         assert.strictEqual(project.key, 'ci');
         assert.strictEqual(project.ymlFileName, 'ci.yml');
         assert.strictEqual(project.absPath, '/ws/fw');
+    });
+
+    // The name labels the project, and its key too, so ids stay as they were before.
+    test("an entry's name is kept apart from its key's other sources", async () => {
+        const [named, unnamed] = await projectsFromSettings({ projects: [{ path: 'fw', name: 'Firmware' }, { path: 'boot' }], mixins: [] },
+            '/ws', 'linux', anyDirectory, noFiles);
+        assert.deepStrictEqual([named.key, named.name], ['Firmware', 'Firmware']);
+        assert.deepStrictEqual([unnamed.key, unnamed.name], ['boot', undefined]);
     });
 
     test('a yml path at the workspace root resolves to the root', async () => {
@@ -161,12 +169,14 @@ suite('projectsFromSettings: the default project file', () => {
         assert.strictEqual(project.projectFileName, 'ceedling.yml');
         assert.strictEqual(project.ymlFileName, 'ceedling.yml');
         assert.strictEqual(project.ambiguousProjectFile, false);
+        assert.strictEqual(project.alternateByDefault, true);
     });
 
     test('a directory holding both uses project.yml and flags the ambiguity', async () => {
         const [project] = await projectsFromSettings({ projects: [], mixins: [] }, '/ws', 'linux', anyDirectory, filesAt('/ws/project.yml', '/ws/ceedling.yml'));
         assert.strictEqual(project.projectFileName, 'project.yml');
         assert.strictEqual(project.ambiguousProjectFile, true);
+        assert.strictEqual(project.alternateByDefault, false);
     });
 
     test('an alternate project file applies over a ceedling.yml base', async () => {
@@ -174,6 +184,7 @@ suite('projectsFromSettings: the default project file', () => {
             '/ws', 'linux', anyDirectory, filesAt('/ws/fw/ceedling.yml', '/ws/fw/ci.yml'));
         assert.strictEqual(project.projectFileName, 'ceedling.yml');
         assert.strictEqual(project.ymlFileName, 'ci.yml');
+        assert.strictEqual(project.alternateByDefault, true);
     });
 
     test('an explicit ceedling.yml path is the project file itself, keyed by its path', async () => {
@@ -182,6 +193,7 @@ suite('projectsFromSettings: the default project file', () => {
         assert.strictEqual(project.key, 'fw/ceedling.yml');
         assert.strictEqual(project.projectFileName, 'ceedling.yml');
         assert.strictEqual(project.ymlFileName, 'ceedling.yml');
+        assert.strictEqual(project.alternateByDefault, false);
     });
 });
 
@@ -200,7 +212,18 @@ suite('projectState', () => {
                 testPaths: [],
                 whichCeedling: 'gem',
                 environment: {},
+                name: undefined,
             });
+        }
+    });
+
+    // Ceedling 1.1.0 and later print a non-blank `:project` ↳ `:name` in a banner. dumpconfig shows it
+    // blank by default.
+    test("the project's name is :project ↳ :name, trimmed, when it isn't blank", () => {
+        assert.strictEqual(projectState({ ':project': { ':name': '  Q-36 Space Modulator ' } }, 'linux').name, 'Q-36 Space Modulator');
+        assert.strictEqual(projectState(dumpconfigFixture('dumpconfig-gcov-default.yml', 'ceedling-1.2.0'), 'linux').name, undefined);
+        for (const name of ['', '   ', 42, null, ['x']]) {
+            assert.strictEqual(projectState({ ':project': { ':name': name } }, 'linux').name, undefined, `:name ${JSON.stringify(name)}`);
         }
     });
 
@@ -254,6 +277,7 @@ suite('projectState', () => {
             testPaths: ['spec/**'],
             whichCeedling: 'vendor/ceedling',
             environment: {},
+            name: undefined,
         });
     });
 

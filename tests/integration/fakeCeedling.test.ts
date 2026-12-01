@@ -93,7 +93,7 @@ suite('Extension against a fake Ceedling', function () {
     });
 
     test("discovery builds the tree from Ceedling's file list and each file's tests, named for the folder", () => {
-        assert.strictEqual(controller.testController?.label, 'Ceedling (fake-project)');
+        assert.strictEqual(controller.testController?.label, 'fake-project/');
         const files: string[] = [];
         items().forEach((file) => files.push(file.id));
         assert.deepStrictEqual(files.sort(), ['test/test_broken.c', 'test/test_calc.c', 'test/test_slow.c', 'test/test_unreported.c']);

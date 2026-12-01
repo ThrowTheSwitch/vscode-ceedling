@@ -1,13 +1,21 @@
 import * as assert from 'assert';
 import { controllerLabel, coverageProfileLabel } from '../../src/testModel';
 
+// A trailing '/' marks a label naming a directory, here the workspace folder.
 suite('controllerLabel', () => {
-    test('a single folder\'s tests are simply Ceedling', () => {
-        assert.strictEqual(controllerLabel('firmware', 1), 'Ceedling');
+    test("a folder's entry is the folder's name, as a directory", () => {
+        assert.strictEqual(controllerLabel('firmware', [{ name: undefined }]), 'firmware/');
+        assert.strictEqual(controllerLabel('Space Modulator', [{ name: undefined }]), 'Space Modulator/');
     });
 
-    test('with several folders, each folder\'s tests are named by the folder', () => {
-        assert.strictEqual(controllerLabel('firmware', 2), 'Ceedling (firmware)');
+    test("a folder's only project with a name names the entry", () => {
+        assert.strictEqual(controllerLabel('firmware', [{ name: 'Q-36' }]), 'Q-36');
+    });
+
+    // Each project node beneath carries its own name.
+    test('a folder holding several projects, or none, is named by the folder', () => {
+        assert.strictEqual(controllerLabel('firmware', [{ name: 'App' }, { name: 'Boot' }]), 'firmware/');
+        assert.strictEqual(controllerLabel('firmware', []), 'firmware/');
     });
 });
 

@@ -359,6 +359,20 @@ suite('CeedlingEngine.discover', () => {
         assert.strictEqual(file.label, '../shared/test/test_shared.c');
     });
 
+    // A project's label is its explicit name, when it has one, else its key. Its key still scopes
+    // its ids.
+    test("a project is labeled by its settings name, else Ceedling's :project ↳ :name, else its key", async () => {
+        const unnamed = await discovered(new FakeCeedling());
+        assert.deepStrictEqual(unnamed.projects.map((p) => [p.projectKey, p.label, p.name]), [['default', 'default', undefined]]);
+        const world = new FakeCeedling();
+        world.resolvedConfig += ':project:\n  :name: Q-36 Space Modulator\n';
+        const named = await discovered(world);
+        assert.deepStrictEqual(named.projects.map((p) => [p.projectKey, p.label, p.name]), [['default', 'Q-36 Space Modulator', 'Q-36 Space Modulator']]);
+        assert.strictEqual(named.file.id, 'test/test_calc.c');
+        const both = await discovered(world, { settings: { projects: [{ path: '.', name: 'Firmware' }] } });
+        assert.deepStrictEqual(both.projects.map((p) => [p.projectKey, p.label, p.name]), [['Firmware', 'Firmware', 'Firmware']]);
+    });
+
     test('a test file listed by an absolute path inside the project drops its path in the hierarchy', async () => {
         const world = new FakeCeedling();
         world.testFiles = [`${WS}/test/test_calc.c`];
@@ -638,6 +652,28 @@ suite('CeedlingEngine with Ceedling before 1.2.0', () => {
         const { projects } = await discovered(world);
         assert.strictEqual(projects.length, 1);
         assert.match(world.commands[2].command, /--project project\.yml/);
+    });
+
+    // Ceedling before 1.2.0 looks only for project.yml, so it wouldn't find this project itself.
+    test('a folder holding only ceedling.yml is a load error naming the fixes', async () => {
+        const world = new FakeCeedling();
+        world.version = '1.1.10';
+        world.files.delete(`${WS}/project.yml`);
+        world.write(`${WS}/ceedling.yml`, ':project: {}\n');
+        await assert.rejects(makeEngine(world).discover(), (e: unknown) => e instanceof CeedlingLoadError
+            && /ceedling\.yml/.test(e.message) && /1\.1\.10/.test(e.message) && /1\.2\.0/.test(e.message)
+            && /project\.yml/.test(e.message) && /ceedlingExplorer\.projects\[\]\.path/.test(e.message));
+    });
+
+    // Ceedling of any version loads the project file --project names.
+    test('a ceedling.yml named in a project path loads', async () => {
+        const world = new FakeCeedling();
+        world.version = '1.1.10';
+        world.files.delete(`${WS}/project.yml`);
+        world.write(`${WS}/ceedling.yml`, ':project: {}\n');
+        const { projects } = await discovered(world, { settings: { projects: [{ path: 'ceedling.yml' }] } });
+        assert.strictEqual(projects.length, 1);
+        assert.match(world.commands[2].command, /--project ceedling\.yml/);
     });
 });
 
@@ -1380,6 +1416,8 @@ suite('CeedlingEngine for watchers and editing', () => {
         assert.strictEqual(engine.mayBeTestFile(`${WS}/test/sub/test_new.c`), true);
         assert.strictEqual(engine.mayBeTestFile(`${WS}/src/calc.c`), false);
         assert.strictEqual(engine.mayBeTestFile('/elsewhere/test_x.c'), false);
+        // A folder name starting with dots is still inside the project.
+        assert.strictEqual(engine.mayBeTestFile(`${WS}/..data/test_x.c`), true);
     });
 
     test('rediscovering one file reparses its source without running Ceedling', async () => {

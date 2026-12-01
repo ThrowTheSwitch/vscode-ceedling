@@ -14,7 +14,7 @@ import { buildRunPlan, type PlanTarget, type RunPlanEntry } from './runPlan';
 import { ActivityTracker } from './concurrency';
 import { SingleFlight } from './singleFlight';
 import { filesInFolder, groupByFolder, type TestFolder } from './testFileHierarchy';
-import { type CeedlingFileNode, type CeedlingProjectNode, type CeedlingTestFunction, type CoverageOutcome, coverageProfileLabel, type RunReporter } from './testModel';
+import { type CeedlingFileNode, type CeedlingProjectNode, type CeedlingTestFunction, type CoverageOutcome, controllerLabel, coverageProfileLabel, type RunReporter } from './testModel';
 import { createRunReporter, type ReportMessage } from './testReporting';
 import { Debouncer, settingsChangeEffects, type SourceEvent, sourceEventEffect, watcherChanges } from './watchPolicy';
 
@@ -78,7 +78,6 @@ export class CeedlingTestController {
         private readonly logger: Logger,
         isDevelopmentMode: boolean,
         extensionPath: string,
-        private label: string,
     ) {
         this.logger.debug(`CeedlingTestController created for ${workspaceFolder.uri.toString()}`);
         this.engine = new CeedlingEngine(workspaceFolder.uri.fsPath, logger, isDevelopmentMode, {
@@ -99,13 +98,6 @@ export class CeedlingTestController {
         // Discover now rather than when VS Code first calls resolveHandler, so gutter icons appear
         // in open test files before the Testing view is ever opened.
         void this.refresh();
-    }
-
-    setLabel(label: string): void {
-        this.label = label;
-        if (this.controller) {
-            this.controller.label = label;
-        }
     }
 
     // The TestController, while the folder has a Ceedling project.
@@ -175,7 +167,7 @@ export class CeedlingTestController {
         if (this.controller) {
             return this.controller;
         }
-        const controller = vscode.tests.createTestController(`ceedlingExplorer:${this.workspaceFolder.uri.toString()}`, this.label);
+        const controller = vscode.tests.createTestController(`ceedlingExplorer:${this.workspaceFolder.uri.toString()}`, this.label());
         controller.resolveHandler = async (item) => {
             if (item === undefined) {
                 await this.refresh();
@@ -189,6 +181,11 @@ export class CeedlingTestController {
         ];
         this.controller = controller;
         return controller;
+    }
+
+    // The folder's entry in the Testing view. Its projects decide it, so it follows each discovery.
+    private label(): string {
+        return controllerLabel(this.workspaceFolder.name, this.projects);
     }
 
     private disposeController(): void {
@@ -258,6 +255,9 @@ export class CeedlingTestController {
             this.logger.error(log);
             void vscode.window.showErrorMessage(notice);
             this.projects = [];
+        }
+        if (this.controller) {
+            this.controller.label = this.label();
         }
         this.rebuildTree();
         this.syncCoverageProfiles();

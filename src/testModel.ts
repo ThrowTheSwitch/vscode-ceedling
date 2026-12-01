@@ -25,7 +25,8 @@ export type CeedlingFileNode = {
     functions: CeedlingTestFunction[],
 };
 
-export type CeedlingProjectNode = { projectKey: string, label: string, files: CeedlingFileNode[] };
+// `name` is the project's own, from settings or its configuration. `label` falls back to its key.
+export type CeedlingProjectNode = { projectKey: string, label: string, name?: string, files: CeedlingFileNode[] };
 
 // What a coverage run found: the report read, or why there is none to show. A notice says what
 // limits a report it still shows.
@@ -64,9 +65,10 @@ export function allIds(file: CeedlingFileNode): string[] {
     return [file.id, ...file.functions.flatMap(functionIds)];
 }
 
-// The Testing view names each folder's tests when there is more than one folder.
-export function controllerLabel(folderName: string, folderCount: number): string {
-    return folderCount > 1 ? `Ceedling (${folderName})` : 'Ceedling';
+// A folder's entry in the Testing view. Its only project's name names it, else the folder does,
+// with a trailing '/' marking a directory. Several projects each carry their own name beneath it.
+export function controllerLabel(folderName: string, projects: readonly Pick<CeedlingProjectNode, 'name'>[]): string {
+    return (projects.length === 1 ? projects[0]?.name : undefined) ?? `${folderName}/`;
 }
 
 // A folder offering one coverage plugin offers plain Coverage. With several, each profile names its own.
