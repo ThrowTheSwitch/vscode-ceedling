@@ -80,7 +80,7 @@ suite('groupByFolder', () => {
 });
 
 suite('filesInFolder', () => {
-    test("lists a folder's own files, then each subfolder's, in tree order", () => {
+    test("lists a folder's own files, then each subfolder's", () => {
         const unit = grouped(files).folders[0].folders[0];
         assert.deepStrictEqual(filesInFolder(unit).map((file) => file.id), [
             'tests/unit/test_common.c',

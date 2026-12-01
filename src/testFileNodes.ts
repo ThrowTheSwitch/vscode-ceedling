@@ -1,7 +1,8 @@
 // A project's test files as the Testing view's nodes: each file's test functions and parametrized
 // cases, found in its source, with pretty labels when they're on. A file nested under its folders
-// drops its path from its label, unless the file is outside the project. Ids name tests as Ceedling's report does, `file::function` and
-// `file::function(args)`. It has no `vscode` dependency.
+// drops its path from its label. One outside the project isn't nested, so it keeps its path. Ids
+// name tests as Ceedling's report does, `file::function` and `file::function(args)`. It has no
+// `vscode` dependency.
 import util from 'util';
 import { buildFileLabelRegex, buildTestLabelRegex } from './ceedlingOutputParsing';
 import type { LoadedProject } from './ceedlingProjectConfig';
