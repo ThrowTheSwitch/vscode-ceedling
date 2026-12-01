@@ -97,7 +97,7 @@ Shortens each test file’s label by dropping its path, prefix, and extension. F
 
 Default: `false`
 
-Nests each test file in the _Testing_ view under one node per folder of its path. For example, `test/LEDs/test_BlinkTask.c` shows as `test` › `LEDs` › `test_BlinkTask.c`, or as `test` › `LEDs` › `BlinkTask` with `ceedlingExplorer.prettyTestFileLabel` on. [Running Tests][folders] explains running a folder.
+Nests each test file in the _Testing_ view under one node per folder of its path. For example, `test/LEDs/test_BlinkTask.c` shows as `test/` › `LEDs/` › `BlinkTask`, or as `test/` › `LEDs/` › `test_BlinkTask.c` with `ceedlingExplorer.prettyTestFileLabel` off. [Running Tests][folders] explains running a folder.
 
 ### `ceedlingExplorer.problemMatching`
 

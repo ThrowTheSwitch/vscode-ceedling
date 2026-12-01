@@ -170,7 +170,7 @@
           "scope": "resource"
         },
         "ceedlingExplorer.testFileHierarchy": {
-          "markdownDescription": "Test files are nested in the test explorer under one node per folder of their path. E.g. `test/LEDs/test_BlinkTask.c` shows as `test/` › `LEDs/` › `BlinkTask`, or as `test/` › `LEDs/` › `test_BlinkTask.c` with `#ceedlingExplorer.prettyTestFileLabel#` inactive. A test file outside the project stays at the top, with its path",
+          "markdownDescription": "Test files are nested in the test explorer under one node per folder of their path. E.g. `test/LEDs/test_BlinkTask.c` shows as `test/` › `LEDs/` › `BlinkTask`, or as `test/` › `LEDs/` › `test_BlinkTask.c` with `#ceedlingExplorer.prettyTestFileLabel#` inactive. A test file outside the project stays beside the top-level folders.",
           "type": "boolean",
           "default": false,
           "scope": "resource"

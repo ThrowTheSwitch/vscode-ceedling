@@ -102,7 +102,7 @@ VS Code activates the extension once startup finishes, or sooner in a workspace 
 
 A `CeedlingTestController` owns at most one `vscode.TestController`, created by `tests.createTestController()` once discovery finds a project. A folder without one adds nothing to the Testing view. A failed discovery keeps the TestController, emptied, until the next discovery.
 
-- **The tree.** `createTestItem()` builds a project item (with several projects), file items, function items, and case items. Function and case items carry a `range`, which places their gutter icons. `items.replace()` and `children.replace()` swap whole levels. A `WeakMap<TestItem, PlanTarget>` maps each item back to what it runs.
+- **The tree.** `createTestItem()` builds a project item (with several projects), folder items (with `ceedlingExplorer.testFileHierarchy`), file items, function items, and case items. Function and case items carry a `range`, which places their gutter icons. A folder item's directory `uri` lets _Go to Test_ reveal it. `items.replace()` and `children.replace()` swap whole levels. A `WeakMap<TestItem, PlanTarget[]>` maps each item back to what it runs, which for a folder is each of its files.
 - **Handlers.** `resolveHandler` for the root, and `refreshHandler` for the refresh button, both start discovery.
 - **Run profiles.** `createRunProfile()` makes _Run_ (`TestRunProfileKind.Run`) and _Debug_ (`TestRunProfileKind.Debug`), both defaults. It also makes a _Coverage_ profile (`TestRunProfileKind.Coverage`) for each coverage plugin some project enables. `syncCoverageProfiles()` creates, relabels, or disposes them after each discovery. `coverageProfileLabel()` names a lone profile _Coverage_, and each of two by its plugin, e.g. _Coverage (Bullseye)_.
 - **Runs.** `createTestRun()` starts a `TestRun`. `handleRun()` marks every planned item `enqueued()`. The controller’s reporter, which the engine reports through, calls `started()`, `passed()`, `failed()`, `skipped()`, and `errored()`. `handleRun()` calls `end()` once every entry has run. `appendOutput()` takes Ceedling’s transcript, with `\r\n` line ends, as the Test Results terminal needs.
@@ -165,7 +165,7 @@ sequenceDiagram
 
 Steps 2 through 4 run concurrently across project directories, one project at a time within a directory. Their outcomes apply in settings order, so errors read the same however the work interleaves. Sources are read concurrently and parsed in listed order.
 
-The engine replaces its `projects` map only after every project loads. A failed discovery throws `CeedlingLoadError` and leaves the last good map in place for runs. The controller then turns the tree into TestItems. It keeps a `PlanTarget` for each item, and item lookups per project, since ids are unique only within one project.
+The engine replaces its `projects` map only after every project loads. A failed discovery throws `CeedlingLoadError` and leaves the last good map in place for runs. The controller then turns the tree into TestItems, grouping each project's files with `groupByFolder()` when `ceedlingExplorer.testFileHierarchy` is on. It keeps the `PlanTarget`s each item runs, and item lookups per project, since ids are unique only within one project.
 
 ### Staying current
 
@@ -186,7 +186,7 @@ sequenceDiagram
     participant EN as CeedlingEngine
     participant C as ceedling
     TC->>TC: buildRunPlan(), enqueued()
-    loop each plan entry, in tree order
+    loop each plan entry, in the order Ceedling lists files
         TC->>EN: runFile / runFunction / runProjectAll
         EN->>EN: started(), take the project's locks
         EN->>EN: delete stale reports
@@ -274,7 +274,7 @@ Each kind of work has its own bound. Each workspace folder has its own `Ceedling
 | Project loads and listings within a discovery | Other project directories | `mapGrouped()`: concurrent across directories, in order within one |
 | Source reads | Every other read in the engine | `Limiter`: 16 open reads at once |
 | Builds, cleans, and discovery when it takes the locks | Commands for projects apart in both directory and build root | `KeyedLock`: one command per key at a time |
-| Plan entries of one run request | Nothing | The controller awaits each in turn, so results arrive in tree order |
+| Plan entries of one run request | Nothing | The controller awaits each in turn, so results arrive in the order Ceedling lists files |
 | Separate run requests | Each other | The engine’s locks |
 | Discovery’s `dumpconfig` and `files:test` | Runs, debug builds, clean, and clobber, from Ceedling 1.2.1 where the gate allows | `mapGrouped()` alone where the gate allows. Otherwise also the engine’s locks |
 | Reparses of unsaved edits | Each other | `Debouncer`: the latest edit per file, after 400 ms |

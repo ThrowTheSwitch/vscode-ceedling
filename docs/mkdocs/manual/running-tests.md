@@ -65,9 +65,11 @@ The prefixes come from the project’s own configuration, `:test_runner` ↳ `:t
 
 ## Test folders
 
-The _Testing_ view lists a project’s test files side by side by default. With [`ceedlingExplorer.testFileHierarchy`][hierarchy] on, it nests each test file under one node per folder of its path instead, which keeps a project with many test folders readable. For example, `test/LEDs/test_BlinkTask.c` shows as `test` › `LEDs` › `test_BlinkTask.c`. A nested file’s label drops its path, since its folders show it.
+[`ceedlingExplorer.testFileHierarchy`][hierarchy] nests each test file under one node per folder of its path, which keeps a project with many test folders readable. It is off by default, so the _Testing_ view lists a project’s test files side by side.
 
-Running a folder runs each test file beneath it, one file at a time.
+With it on, `test/LEDs/test_BlinkTask.c` shows as `test/` › `LEDs/` › `BlinkTask`. A folder’s label ends in `/`. A nested file’s label drops its path, since its folders show it. A `:paths` ↳ `:test` entry may name test files outside the project. Those stay beside the top-level folders, labeled as without the setting.
+
+Running a folder runs each test file beneath it, one file at a time, in the order Ceedling lists them. Debugging a folder debugs only the first test file Ceedling lists, with a notification saying so.
 
 ## Clean and Clobber
 

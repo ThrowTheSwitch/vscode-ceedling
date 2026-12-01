@@ -17,5 +17,7 @@ Thank you to Kin, @simeon-s1, and all those who contributed to the original repo
 ## Contributions to this extension
 
 - **Code coverage.** [Jake Jooncheol Kim](https://github.com/jake-kim-sndk) designed and wrote native test coverage from Ceedling’s gcov plugin, in [PR #13][coverage-pr]. His work covered the _Run with Coverage_ profile, reading Gcovr’s Cobertura report into VS Code’s coverage API and the path handling that report needs.
+- **Test file hierarchy.** [Michael Brückner](https://github.com/mtnmbr) designed and wrote the `ceedlingExplorer.testFileHierarchy` setting, in [PR #46][hierarchy-pr]. It nests test files in the _Testing_ view by folder, and running a folder runs each of its test files.
 
 [coverage-pr]: https://github.com/ThrowTheSwitch/vscode-ceedling/pull/13
+[hierarchy-pr]: https://github.com/ThrowTheSwitch/vscode-ceedling/pull/46
