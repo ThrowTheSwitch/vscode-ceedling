@@ -1,6 +1,6 @@
 # Running Tests
 
-Tests run from VS Code’s _Testing_ view or from the editor, and their results appear in both. This page covers what each kind of run does in Ceedling, how results are shown, how tests are labeled and grouped into folders, and the cleanup commands. Debugging has a page of its own, [Debugging][debugging].
+Tests run from VS Code’s _Testing_ view or from the editor, and their results appear in both. This page covers what each kind of run does in Ceedling, how results are shown, how projects and tests are labeled, how tests are grouped into folders, and the cleanup commands. Debugging has a page of its own, [Debugging][debugging].
 
 ## Where to run tests
 
@@ -8,7 +8,30 @@ Every test in the _Testing_ view has run and debug buttons, and so does every te
 
 ![Running tests from the gutter](../assets/images/run.png){ width="276" }
 
-The view groups tests by where they come from. A workspace folder holding several Ceedling projects lists each project, by its [`name`][projects], with its test files beneath it. A folder holding one project lists its test files directly. A workspace with several folders adds an entry per folder, labeled _Ceedling (folder)_.
+The view groups tests by where they come from. Each workspace folder holding a Ceedling project adds an entry. A folder holding one project lists that project’s test files directly beneath its entry. A folder holding several lists each project beneath its entry, with the project’s test files beneath that. [Project labels][project-labels] explains how entries and projects are labeled.
+
+## Project labels
+
+The _Testing_ view labels each workspace folder’s entry, and each project beneath it, mostly from one of three names. Each comes from a different place, so this manual keeps them apart with these terms.
+
+- **The `name` setting** is the `name` field of the project’s entry in the VS Code setting [`ceedlingExplorer.projects`][projects]. A blank value counts as none.
+- **The Ceedling project name** is `:project` ↳ `:name` in the project’s own Ceedling configuration, e.g. its `project.yml`. Ceedling 1.1.0 and later print it in a banner as each build starts. A blank value counts as none.
+- **The workspace folder name** is the name VS Code shows for the workspace folder, e.g. in the Explorer.
+
+A project’s label is the first of these that the project has.
+
+1. Its `name` setting.
+2. Its Ceedling project name.
+3. Its `path` in `ceedlingExplorer.projects`. A `path` naming a YAML file other than `project.yml` or `ceedling.yml` gives that file’s name, without its extension.
+
+A workspace folder’s entry has one of two labels.
+
+- When the folder holds exactly one project, and that project has a `name` setting or a Ceedling project name, the entry shows the project’s label.
+- Otherwise, the entry shows the workspace folder name followed by `/`, e.g. `firmware/`. The trailing `/` marks a label that names a directory.
+
+A project gets its own node beneath the folder’s entry only when the folder holds several projects. A folder’s only project needs none, since the entry stands for it.
+
+For example, a workspace folder named `firmware` holding one `project.yml` with `:project` ↳ `:name` set to `Q-36` shows an entry labeled `Q-36`. Without that `:name`, the entry is `firmware/`.
 
 ## How a run calls Ceedling
 
@@ -81,6 +104,7 @@ Ceedling 1.2.2 builds each test in a new place, and an earlier release’s build
 
 [debugging]: debugging.md
 [projects]: configuration.md#ceedlingexplorerprojects
+[project-labels]: #project-labels
 [test-args]: configuration.md#ceedlingexplorertestcommandargs
 [coverage-runs]: code-coverage/index.md#how-coverage-runs-work
 [problem-matching]: problem-matching.md

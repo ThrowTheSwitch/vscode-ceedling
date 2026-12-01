@@ -44,7 +44,7 @@ import {
     type ProjectState,
     projectState,
 } from './ceedlingProjectConfig';
-import { type CeedlingCapabilities, checkVersion, type ProjectCeedling, releaseKnown, VENDORED_CEEDLING, type VersionCheck } from './ceedlingVersions';
+import { type CeedlingCapabilities, checkVersion, firstRelease, type ProjectCeedling, releaseKnown, VENDORED_CEEDLING, type VersionCheck } from './ceedlingVersions';
 import { KeyedLock, Limiter, mapGrouped } from './concurrency';
 import { COVERAGE_PLUGIN, COVERAGE_PLUGINS, type CoveragePlugin } from './coveragePlugins';
 import { clearTestCounters, coverageConfigurationProblem, prepareCoverage, readCoverage, type RunMode, TEST_MODE } from './coverageRun';
@@ -56,6 +56,7 @@ import { type MatchedProblem, matchProblems } from './problemMatching';
 import { setting, SETTING_DEFAULTS, type SettingKey, type Settings, type SettingsSource } from './settings';
 import { allIds, type CeedlingFileNode, type CeedlingProjectNode, type CeedlingTestFunction, functionIds, leafIds, type RunReporter } from './testModel';
 import { type CppUnitReport, parseCppUnitReport, reportedNames } from './testResults';
+import { pathInProject } from './testFileHierarchy';
 import { type NodeLabels, testFileNodes } from './testFileNodes';
 
 // A vendored Ceedling's own version, relative to the project directory.
@@ -219,10 +220,8 @@ export class CeedlingEngine {
     // the project's test file prefix. Only `ceedling files:test` decides for certain.
     mayBeTestFile(absPath: string): boolean {
         const fileName = this.paths.basename(absPath);
-        return fileName.endsWith('.c') && [...this.projects.values()].some((project) => {
-            const relative = this.paths.relative(project.absPath, absPath);
-            return !relative.startsWith('..') && !this.paths.isAbsolute(relative) && fileName.startsWith(project.state.testFilePrefix);
-        });
+        return fileName.endsWith('.c') && [...this.projects.values()].some((project) =>
+            pathInProject(absPath, project.absPath, this.paths) !== undefined && fileName.startsWith(project.state.testFilePrefix));
     }
 
     // Reparses one discovered test file without running Ceedling, from `source` (e.g. an unsaved
@@ -303,7 +302,10 @@ export class CeedlingEngine {
         const diagnosticsIds = new Set([...loaded.values()].flatMap((p) => [p.key, ...p.files.map((f) => fileDiagnosticsId(p.key, f.id))]));
         this.diagnostics.retainIds((id) => diagnosticsIds.has(id));
         // Copies, so the caller's tree and the engine's change only as each changes its own.
-        return [...loaded.values()].map((project) => ({ projectKey: project.key, label: project.key, files: [...project.files] }));
+        return [...loaded.values()].map((project) => {
+            const name = project.name ?? project.state.name;
+            return { projectKey: project.key, label: name ?? project.key, name, files: [...project.files] };
+        });
     }
 
     async runFile(projectKey: string, file: CeedlingFileNode, reporter: RunReporter, token: Cancellation, mode = TEST_MODE): Promise<void> {
@@ -472,11 +474,24 @@ export class CeedlingEngine {
         }
         const { ceedling } = check;
         const { capabilities } = ceedling;
-        if (project.ambiguousProjectFile && capabilities.ceedlingYml) {
+        // The extension passes --project, which loads either project file on any version. It still
+        // refuses what Ceedling's own lookup would, so the Testing view matches the command line.
+        // Only an exact release can say so. A guessed one loads, as --project does.
+        const lookup = ceedling.exactRelease ? capabilities.ceedlingYml : undefined;
+        if (project.ambiguousProjectFile && lookup === true) {
             return {
                 kind: 'error',
                 message: `Both project.yml and ceedling.yml exist in ${project.absPath}, so Ceedling can't tell which is project '${project.key}'. ` +
                     `Remove or rename one, or name the one to use in ceedlingExplorer.projects[].path.`,
+            };
+        }
+        // A path already naming another YAML file can't name ceedling.yml too.
+        if (project.alternateByDefault && lookup === false) {
+            const nameIt = project.ymlFileName === project.projectFileName ? ', name it in ceedlingExplorer.projects[].path,' : '';
+            return {
+                kind: 'error',
+                message: `Only ceedling.yml exists in ${project.absPath}, and Ceedling before ${firstRelease('ceedlingYml')} looks only for project.yml. ` +
+                    `Rename it project.yml${nameIt} or use Ceedling ${firstRelease('ceedlingYml')} or later.`,
             };
         }
         // The last discovery's state is known only while the configuration it came from is unchanged.

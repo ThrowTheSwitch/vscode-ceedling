@@ -41,8 +41,11 @@ export type ProjectSetting = {
 };
 
 export type CeedlingProject = {
-    // Unique per workspace folder. It labels the project and scopes its tests' ids.
+    // Unique per workspace folder. It scopes the project's test ids, and labels the project when
+    // it has no name.
     key: string,
+    // ceedlingExplorer.projects[].name, which outranks the project's own `:project` ↳ `:name`.
+    name: string | undefined,
     absPath: string,
     // The base project file within absPath, passed to --project: project.yml, or ceedling.yml
     // when only that exists (Ceedling 1.2.0 and later load either).
@@ -51,6 +54,9 @@ export type CeedlingProject = {
     ymlFileName: string,
     // Both default project files exist. Ceedling 1.2.0 and later refuse to choose between them.
     ambiguousProjectFile: boolean,
+    // The base is ceedling.yml, found in the directory rather than configured. Ceedling before
+    // 1.2.0 looks only for project.yml.
+    alternateByDefault: boolean,
     debugLaunchConfig: string,
     // Lowest to highest priority, already resolved against ceedlingExplorer.mixins.
     mixins: string[],
@@ -76,6 +82,8 @@ export type ProjectState = {
     whichCeedling: string,
     // `:environment`, which Ceedling sets for every tool it runs, by upper-cased name.
     environment: Readonly<Record<string, string>>,
+    // `:project` ↳ `:name`, which Ceedling 1.1.0 and later print in a banner. Blank is unset.
+    name: string | undefined,
 };
 
 // A project discovery loaded: the Ceedling it runs, its resolved configuration, and its test files.
@@ -110,7 +118,7 @@ export async function projectsFromSettings(
     const root = platform === 'win32' ? withUppercaseDrive(workspacePath) : workspacePath;
     if (settings.projects.length === 0) {
         const absPath = paths.resolve(root);
-        return [{ key: 'default', absPath, ...(await projectFiles(absPath, undefined, platform, exists)), debugLaunchConfig: DEFAULT_DEBUG_LAUNCH_CONFIG, mixins: [...settings.mixins] }];
+        return [{ key: 'default', name: undefined, absPath, ...(await projectFiles(absPath, undefined, platform, exists)), debugLaunchConfig: DEFAULT_DEBUG_LAUNCH_CONFIG, mixins: [...settings.mixins] }];
     }
     const checked = await Promise.all(settings.projects.map(async (setting) => {
         const project = await projectFromSetting(setting, settings.mixins, paths.resolve(root), platform, exists);
@@ -169,10 +177,12 @@ function isDefaultProjectFile(fileName: string | undefined, platform: NodeJS.Pla
 
 // A YAML path names a project file. Any other path names a directory holding a default
 // project file. The key is the configured name, else an alternate file's base name, else the path.
+// A blank name counts as none.
 async function projectFromSetting(
     setting: ProjectSetting, globalMixins: readonly string[], root: string, platform: NodeJS.Platform, exists: (absPath: string) => Promise<boolean>,
 ): Promise<CeedlingProject> {
     const paths = pathsFor(platform);
+    const name = nameOf(setting.name);
     let directory = setting.path;
     let configuredFile: string | undefined;
     let key = setting.path;
@@ -187,7 +197,8 @@ async function projectFromSetting(
     const resolved = paths.resolve(root, directory);
     const absPath = platform === 'win32' ? withUppercaseDrive(resolved) : resolved;
     return {
-        key: setting.name ?? key,
+        key: name ?? key,
+        name,
         absPath,
         ...(await projectFiles(absPath, configuredFile, platform, exists)),
         debugLaunchConfig: setting.debugLaunchConfig ?? DEFAULT_DEBUG_LAUNCH_CONFIG,
@@ -199,17 +210,20 @@ async function projectFromSetting(
 // project file is itself the base. Any other configured file applies over the base as a mixin.
 async function projectFiles(
     absPath: string, configuredFile: string | undefined, platform: NodeJS.Platform, exists: (absPath: string) => Promise<boolean>,
-): Promise<Pick<CeedlingProject, 'projectFileName' | 'ymlFileName' | 'ambiguousProjectFile'>> {
+): Promise<Pick<CeedlingProject, 'projectFileName' | 'ymlFileName' | 'ambiguousProjectFile' | 'alternateByDefault'>> {
     const paths = pathsFor(platform);
     const [hasDefault, hasAlternate] = await Promise.all([
         exists(paths.join(absPath, DEFAULT_PROJECT_FILE)),
         exists(paths.join(absPath, ALTERNATE_DEFAULT_PROJECT_FILE)),
     ]);
-    const projectFileName = configuredFile !== undefined && isDefaultProjectFile(configuredFile, platform) ? configuredFile : (hasAlternate && !hasDefault ? ALTERNATE_DEFAULT_PROJECT_FILE : DEFAULT_PROJECT_FILE);
+    const configuredBase = configuredFile !== undefined && isDefaultProjectFile(configuredFile, platform);
+    const alternateByDefault = !configuredBase && hasAlternate && !hasDefault;
+    const projectFileName = configuredBase ? configuredFile : (alternateByDefault ? ALTERNATE_DEFAULT_PROJECT_FILE : DEFAULT_PROJECT_FILE);
     return {
         projectFileName,
         ymlFileName: configuredFile ?? projectFileName,
         ambiguousProjectFile: configuredFile === undefined && hasDefault && hasAlternate,
+        alternateByDefault,
     };
 }
 
@@ -227,7 +241,13 @@ export function projectState(resolved: unknown, platform: NodeJS.Platform): Proj
         testPaths: stringList(field(resolved, ':paths', ':test')),
         whichCeedling: stringSetting(resolved, 'gem', ':project', ':which_ceedling'),
         environment: environmentOf(resolved, platform),
+        name: nameOf(field(resolved, ':project', ':name')),
     };
+}
+
+// A project's name, from settings or `:project` ↳ `:name`, trimmed. A blank one would leave a blank label.
+function nameOf(value: unknown): string | undefined {
+    return typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined;
 }
 
 // Each `:environment` entry is a one-name mapping. Ceedling joins a list value with the platform's

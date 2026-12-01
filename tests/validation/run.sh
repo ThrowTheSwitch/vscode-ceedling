@@ -7,8 +7,9 @@
 #   <ceedling-version>  a throwtheswitch/madsciencelab-plugins image tag, e.g. 1.2.2
 #   <ceedling.gem>      the absolute path to a Ceedling .gem file, which then replaces the Ceedling of
 #                       CEEDLING_BASE (1.2.2)
-#   <suite>             stress, coverage, gated, layout, latency, mixed, upgrade, all, bullseye, or a
-#                       probe: probe:fixes, probe:overlap, probe:syscalls. `list` prints what `all` runs.
+#   <suite>             stress, coverage, gated, layout, latency, mixed, upgrade, projectfiles, all,
+#                       bullseye, or a probe: probe:fixes, probe:overlap, probe:syscalls. `list` prints
+#                       what `all` runs.
 #                       bullseye, never in `all`, needs BULLSEYE_INSTALLER, an unpacked Bullseye
 #                       Coverage installer for Linux x64, and BULLSEYE_LICENSE_KEY. Bullseye is
 #                       commercial, so each run installs it in the container, which keeps nothing.
@@ -26,7 +27,7 @@ repo=$(cd "$(dirname "$0")/../.." && pwd)
 sidecar_image=${SIDECAR_IMAGE:-vscode-ceedling-sidecar}
 node_modules_volume=${NODE_MODULES_VOLUME:-vscode-ceedling-node-modules}
 # What `all` runs, one suite and its flags per entry. Every suite is in it.
-all=("stress" "stress --shared-build-root" "coverage" "gated" "layout" "latency" "latency --vendored" "mixed" "upgrade")
+all=("stress" "stress --shared-build-root" "coverage" "gated" "layout" "latency" "latency --vendored" "mixed" "upgrade" "projectfiles")
 suites=()
 for entry in "${all[@]}"; do suites+=("${entry%% *}"); done
 case $suite in

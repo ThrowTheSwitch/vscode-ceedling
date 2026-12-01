@@ -2,7 +2,6 @@ import util from 'util';
 import vscode from 'vscode';
 import { Logger } from './logger';
 import { CeedlingTestController } from './testController';
-import { controllerLabel } from './testModel';
 
 const logger = new Logger();
 // Keyed by folder URI. VS Code reuses folder objects in practice but doesn't promise to.
@@ -10,14 +9,10 @@ const controllers = new Map<string, CeedlingTestController>();
 let isDevelopmentMode = false;
 let extensionPath = '';
 
-function labelFor(workspaceFolder: vscode.WorkspaceFolder): string {
-    return controllerLabel(workspaceFolder.name, vscode.workspace.workspaceFolders?.length ?? 0);
-}
-
 function addWorkspaceFolder(workspaceFolder: vscode.WorkspaceFolder): void {
     logger.debug(`addWorkspaceFolder(${workspaceFolder.uri.toString()})`);
     controllers.set(workspaceFolder.uri.toString(),
-        new CeedlingTestController(workspaceFolder, logger, isDevelopmentMode, extensionPath, labelFor(workspaceFolder)));
+        new CeedlingTestController(workspaceFolder, logger, isDevelopmentMode, extensionPath));
 }
 
 function removeWorkspaceFolder(workspaceFolder: vscode.WorkspaceFolder): void {
@@ -72,9 +67,6 @@ export function activate(context: vscode.ExtensionContext): CeedlingExplorerApi 
         }
         for (const workspaceFolder of event.removed) {
             removeWorkspaceFolder(workspaceFolder);
-        }
-        for (const controller of controllers.values()) {
-            controller.setLabel(labelFor(controller.workspaceFolder));
         }
     }));
     // One folder's failure leaves the rest to stop their Ceedling processes.

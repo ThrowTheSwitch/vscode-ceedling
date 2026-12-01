@@ -93,7 +93,7 @@ suite('Extension against a fake Ceedling', function () {
     });
 
     test("discovery builds the tree from Ceedling's file list and each file's tests, named for the folder", () => {
-        assert.strictEqual(controller.testController?.label, 'Ceedling (fake-project)');
+        assert.strictEqual(controller.testController?.label, 'fake-project/');
         const files: string[] = [];
         items().forEach((file) => files.push(file.id));
         assert.deepStrictEqual(files.sort(), ['test/test_broken.c', 'test/test_calc.c', 'test/test_slow.c', 'test/test_unreported.c']);
@@ -311,6 +311,20 @@ suite('Extension against a fake Ceedling', function () {
             await controller.whenDiscovered();
         }
         assert.deepStrictEqual([...controller.coverageRunProfiles.keys()], ['gcov']);
+    });
+
+    test("the folder's entry follows its only project's :project ↳ :name across rediscovery", async () => {
+        const scenarioFile = fileUri('fake-ceedling.json').fsPath;
+        const original = fs.readFileSync(scenarioFile, 'utf8');
+        try {
+            fs.writeFileSync(scenarioFile, JSON.stringify({ ...JSON.parse(original) as Record<string, unknown>, name: 'Q-36 Space Modulator' }));
+            await controller.whenDiscovered();
+            assert.strictEqual(controller.testController?.label, 'Q-36 Space Modulator');
+        } finally {
+            fs.writeFileSync(scenarioFile, original);
+            await controller.whenDiscovered();
+        }
+        assert.strictEqual(controller.testController.label, 'fake-project/');
     });
 
     test('with testFileHierarchy, test files nest under their folders, and a folder runs each of its files', async () => {

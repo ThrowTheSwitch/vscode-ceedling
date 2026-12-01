@@ -3,7 +3,7 @@
 // project directory. It answers the commands the extension runs the way Ceedling 1.2.0 does, from
 // the project's `fake-ceedling.json` scenario:
 //
-//   { "version": "1.2.0",
+//   { "version": "1.2.0", "name": "Q-36",
 //     "files": { "test/test_x.c": { "results": { "test_a": "pass", "test_b": { "fail": "Expected 1 Was 2", "line": 9 },
 //                                                "test_c": "ignore", "test_p(1)": "pass" } },
 //                "test/test_y.c": { "compileError": "ceedling-1.0.0/compile-failure-stderr.txt" },
@@ -11,6 +11,8 @@
 //     "gcov": { "utilities": ["gcovr"], "reports": ["Cobertura"], "reportTask": false,
 //               "coverage": { "test/test_x.c": { "src/x.c": { "lines": [[1, 3], [2, 0], [4, 1, "50% (1/2)"]], "functions": [["f", 1, 3]] } } } },
 //     "bullseye": { "xmlReport": ":cobertura", "reportTask": false, "coverage": { ...as for gcov } } }
+//
+// `name` is dumpconfig's `:project` ↳ `:name`.
 //
 // A result left out of `results` goes unreported, as when discovery and Ceedling disagree on a
 // name. `compileError` names a captured compiler failure under tests/fixtures. `hang` runs until
@@ -54,7 +56,7 @@ if (task === 'version') {
     // The extension's bundled mixin is what enables the report plugin, as with real Ceedling.
     const reporting = mixins.some((m) => /report-tests-log-factory\.yml$/.test(m));
     process.stdout.write('Loaded project configuration from command line argument.\n---\n' +
-        `:project:\n  :build_root: build\n:plugins:\n  :enabled:\n${reporting ? '  - report_tests_log_factory\n' : ''}${scenario.gcov ? '  - gcov\n' : ''}` +
+        `:project:\n  :build_root: build\n${scenario.name ? `  :name: ${scenario.name}\n` : ''}:plugins:\n  :enabled:\n${reporting ? '  - report_tests_log_factory\n' : ''}${scenario.gcov ? '  - gcov\n' : ''}` +
         `${scenario.bullseye ? '  - bullseye\n' : ''}:unity:\n  :use_param_tests: true\n` +
         (scenario.gcov ? gcovConfig(scenario.gcov) : '') + (scenario.bullseye ? bullseyeConfig(scenario.bullseye) : ''));
 } else if (task === 'files:test') {

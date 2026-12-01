@@ -28,7 +28,8 @@ const APPLICATION_FEATURES = {
     pathQualifiedTestTasks: '1.2.0',
     // A coverage task, `gcov:` or `bullseye:`, does too. Ceedling 1.2.0's plugins still took a bare name.
     pathQualifiedCoverageTasks: '1.2.1',
-    // ceedling.yml is a default project file, like project.yml.
+    // ceedling.yml is a default project file, like project.yml, and both together are refused. A
+    // launcher handing off finds the file too, but the installation it hands to looks again.
     ceedlingYml: '1.2.0',
     // Same-named test files build apart, each in directories of its own. See testBuildLayout().
     nestedTestBuilds: '1.2.0',

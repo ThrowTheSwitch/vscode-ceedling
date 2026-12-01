@@ -24,7 +24,7 @@ Two settings cover most projects that don’t work straight away.
 - When the project file isn’t at the folder’s root, name the project in [`ceedlingExplorer.projects`][projects].
 - When Ceedling runs only in a particular shell, as is common on Windows, set [`ceedlingExplorer.shellPath`][shell-path].
 
-A workspace with several folders lists each folder’s projects under an entry of its own, labeled _Ceedling (folder)_. A folder without a Ceedling project adds no entry.
+Each workspace folder holding a Ceedling project adds an entry to the _Testing_ view. A folder without a Ceedling project adds no entry. By default, the entry shows the workspace folder name followed by `/`, e.g. `firmware/`. A folder holding a single project shows that project’s `name` setting or Ceedling project name instead, when it has one. [Project labels][project-labels] lists the rules.
 
 ## How the extension reads a project
 
@@ -73,6 +73,7 @@ The [Breaking Changes][breaking] document describes the changes that need action
 [debugging]: debugging.md
 [marketplace]: https://marketplace.visualstudio.com/items?itemName=throw-the-switch.vscode-ceedling
 [projects]: configuration.md#ceedlingexplorerprojects
+[project-labels]: running-tests.md#project-labels
 [shell-path]: configuration.md#ceedlingexplorershellpath
 [ceedling-command]: configuration.md#ceedlingexplorerceedlingcommand
 [ansi]: configuration.md#ceedlingexploreransiescapesequencesremoved
