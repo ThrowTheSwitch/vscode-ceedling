@@ -948,6 +948,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#project-labels" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Project labels
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#how-a-run-calls-ceedling" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -996,6 +1007,17 @@
     <span class="md-ellipsis">
       
         Test labels
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#test-folders" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Test folders
       
     </span>
   </a>
@@ -1408,6 +1430,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#project-labels" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Project labels
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#how-a-run-calls-ceedling" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1456,6 +1489,17 @@
     <span class="md-ellipsis">
       
         Test labels
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#test-folders" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Test folders
       
     </span>
   </a>
@@ -1553,11 +1597,31 @@
 
 
 <h1 id="running-tests">Running Tests</h1>
-<p>Tests run from VS Code’s <em>Testing</em> view or from the editor, and their results appear in both. This page covers what each kind of run does in Ceedling, how results are shown, how tests are labeled, and the cleanup commands. Debugging has a page of its own, <a href="../debugging/">Debugging</a>.</p>
+<p>Tests run from VS Code’s <em>Testing</em> view or from the editor, and their results appear in both. This page covers what each kind of run does in Ceedling, how results are shown, how projects and tests are labeled, how tests are grouped into folders, and the cleanup commands. Debugging has a page of its own, <a href="../debugging/">Debugging</a>.</p>
 <h2 id="where-to-run-tests">Where to run tests</h2>
 <p>Every test in the <em>Testing</em> view has run and debug buttons, and so does every test file. The editor’s gutter shows the same buttons beside each test function and parametrized case.</p>
 <p><img alt="Running tests from the gutter" src="../../assets/images/run.png" width="276" /></p>
-<p>The view groups tests by where they come from. A workspace folder holding several Ceedling projects lists each project, by its <a href="../configuration/#ceedlingexplorerprojects"><code>name</code></a>, with its test files beneath it. A folder holding one project lists its test files directly. A workspace with several folders adds an entry per folder, labeled <em>Ceedling (folder)</em>.</p>
+<p>The view groups tests by where they come from. Each workspace folder holding a Ceedling project adds an entry. A folder holding one project lists that project’s test files directly beneath its entry. A folder holding several lists each project beneath its entry, with the project’s test files beneath that. <a href="#project-labels">Project labels</a> explains how entries and projects are labeled.</p>
+<h2 id="project-labels">Project labels</h2>
+<p>The <em>Testing</em> view labels each workspace folder’s entry, and each project beneath it, mostly from one of three names. Each comes from a different place, so this manual keeps them apart with these terms.</p>
+<ul>
+<li><strong>The <code>name</code> setting</strong> is the <code>name</code> field of the project’s entry in the VS Code setting <a href="../configuration/#ceedlingexplorerprojects"><code>ceedlingExplorer.projects</code></a>. A blank value counts as none.</li>
+<li><strong>The Ceedling project name</strong> is <code>:project</code> ↳ <code>:name</code> in the project’s own Ceedling configuration, e.g. its <code>project.yml</code>. Ceedling 1.1.0 and later print it in a banner as each build starts. A blank value counts as none.</li>
+<li><strong>The workspace folder name</strong> is the name VS Code shows for the workspace folder, e.g. in the Explorer.</li>
+</ul>
+<p>A project’s label is the first of these that the project has.</p>
+<ol>
+<li>Its <code>name</code> setting.</li>
+<li>Its Ceedling project name.</li>
+<li>Its <code>path</code> in <code>ceedlingExplorer.projects</code>. A <code>path</code> naming a YAML file other than <code>project.yml</code> or <code>ceedling.yml</code> gives that file’s name, without its extension.</li>
+</ol>
+<p>A workspace folder’s entry has one of two labels.</p>
+<ul>
+<li>When the folder holds exactly one project, and that project has a <code>name</code> setting or a Ceedling project name, the entry shows the project’s label.</li>
+<li>Otherwise, the entry shows the workspace folder name followed by <code>/</code>, e.g. <code>firmware/</code>. The trailing <code>/</code> marks a label that names a directory.</li>
+</ul>
+<p>A project gets its own node beneath the folder’s entry only when the folder holds several projects. A folder’s only project needs none, since the entry stands for it.</p>
+<p>For example, a workspace folder named <code>firmware</code> holding one <code>project.yml</code> with <code>:project</code> ↳ <code>:name</code> set to <code>Q-36</code> shows an entry labeled <code>Q-36</code>. Without that <code>:name</code>, the entry is <code>firmware/</code>.</p>
 <h2 id="how-a-run-calls-ceedling">How a run calls Ceedling</h2>
 <p>Each run calls one of Ceedling’s <code>test:</code> tasks, with the arguments <a href="../configuration/#ceedlingexplorertestcommandargs"><code>ceedlingExplorer.testCommandArgs</code></a> gives. A run of a test file runs that file’s task, and a run of a whole project runs <code>test:all</code>. Coverage runs use their plugin’s tasks instead, <code>gcov:</code> or <code>bullseye:</code>, as <a href="../code-coverage/#how-coverage-runs-work">Code Coverage</a> explains.</p>
 <p>A run covering several projects runs them one after another. Separate runs of projects in different directories may overlap. Commands within one project directory, or in projects sharing a build directory, never overlap, since Ceedling’s builds there would collide.</p>
@@ -1609,6 +1673,10 @@
 </tbody>
 </table>
 <p>The prefixes come from the project’s own configuration, <code>:test_runner</code> ↳ <code>:test_prefix</code> and <code>:project</code> ↳ <code>:test_file_prefix</code>.</p>
+<h2 id="test-folders">Test folders</h2>
+<p><a href="../configuration/#ceedlingexplorertestfilehierarchy"><code>ceedlingExplorer.testFileHierarchy</code></a> nests each test file under one node per folder of its path, which keeps a project with many test folders readable. It is off by default, so the <em>Testing</em> view lists a project’s test files side by side.</p>
+<p>With it on, <code>test/LEDs/test_BlinkTask.c</code> shows as <code>test/</code> › <code>LEDs/</code> › <code>BlinkTask</code>. A folder’s label ends in <code>/</code>. A nested file’s label drops its path, since its folders show it. A <code>:paths</code> ↳ <code>:test</code> entry may name test files outside the project. Those stay beside the top-level folders, labeled as without the setting.</p>
+<p>Running a folder runs each test file beneath it, one file at a time, in the order Ceedling lists them. Debugging a folder debugs only the first test file Ceedling lists, with a notification saying so.</p>
 <h2 id="clean-and-clobber">Clean and Clobber</h2>
 <p>The <em>Testing</em> view’s toolbar has Clean and Clobber buttons. They run <code>ceedling clean</code> and <code>ceedling clobber</code> in every Ceedling project in the workspace. Each project’s command waits for any Ceedling build under way in that project to finish. <a href="../configuration/#commands">Configuration</a> lists their command IDs, for keyboard shortcuts.</p>
 <h2 id="after-upgrading-ceedling">After upgrading Ceedling</h2>

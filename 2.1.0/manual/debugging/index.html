@@ -1532,7 +1532,7 @@
 <p>A failed build starts no debugger. The <em>Testing</em> view and the <em>Test Results</em> panel show the build’s errors.</p>
 <h2 id="what-a-session-covers">What a session covers</h2>
 <p>Debugging always covers a whole test file. Ceedling compiles and runs each test file as one executable, so debugging one test function, or one parametrized case, still debugs its entire file. Set breakpoints in the test you care about, and expect the file’s other tests to run too.</p>
-<p>Debugging several files at once debugs only the first, with a notification saying so.</p>
+<p>Debugging several files at once, such as a <a href="../running-tests/#test-folders">test folder</a>, debugs only the first, with a notification saying so.</p>
 <h2 id="crashing-tests">Crashing tests</h2>
 <p>Finding a crashing test needs no debugger. Ceedling’s own <a href="https://docs.throwtheswitch.org/Ceedling/latest/configuration/reference/project/#use_backtrace"><code>:use_backtrace</code></a> project setting reports a crash as a failed test, at the test case that crashed. The extension shows that failure like any other, with no extra configuration.</p>
 <p>The setting offers three choices.</p>

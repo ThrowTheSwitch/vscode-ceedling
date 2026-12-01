@@ -1549,7 +1549,7 @@
 <li>When the project file isn’t at the folder’s root, name the project in <a href="../configuration/#ceedlingexplorerprojects"><code>ceedlingExplorer.projects</code></a>.</li>
 <li>When Ceedling runs only in a particular shell, as is common on Windows, set <a href="../configuration/#ceedlingexplorershellpath"><code>ceedlingExplorer.shellPath</code></a>.</li>
 </ul>
-<p>A workspace with several folders lists each folder’s projects under an entry of its own, labeled <em>Ceedling (folder)</em>. A folder without a Ceedling project adds no entry.</p>
+<p>Each workspace folder holding a Ceedling project adds an entry to the <em>Testing</em> view. A folder without a Ceedling project adds no entry. By default, the entry shows the workspace folder name followed by <code>/</code>, e.g. <code>firmware/</code>. A folder holding a single project shows that project’s <code>name</code> setting or Ceedling project name instead, when it has one. <a href="../running-tests/#project-labels">Project labels</a> lists the rules.</p>
 <h2 id="how-the-extension-reads-a-project">How the extension reads a project</h2>
 <p>The extension asks Ceedling itself for each project’s configuration, so it sees exactly what a real build sees. Discovering a project takes three Ceedling commands, run in the project’s directory.</p>
 <ol>

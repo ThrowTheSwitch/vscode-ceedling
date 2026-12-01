@@ -1522,7 +1522,13 @@
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="p">}</span>
 </code></pre></div>
 <h2 id="several-projects-in-one-folder">Several projects in one folder</h2>
-<p>A folder holding several projects lists each one. The <em>Testing</em> view then shows each project by its <code>name</code>, with its test files beneath it. Each project can name its own launch configuration and mixins.</p>
+<p>A folder holding several projects lists each one beneath the folder’s entry, which shows the workspace folder name followed by <code>/</code>, e.g. <code>monorepo/</code>. Each project is labeled by the first of these it has.</p>
+<ol>
+<li>Its <code>name</code> setting, in <code>ceedlingExplorer.projects</code>.</li>
+<li>Its Ceedling project name, <code>:project</code> ↳ <code>:name</code> in its own Ceedling configuration.</li>
+<li>Its <code>path</code>, or for a YAML file other than <code>project.yml</code> or <code>ceedling.yml</code>, that file’s name without its extension.</li>
+</ol>
+<p><a href="../../manual/running-tests/#project-labels">Project labels</a> explains the terms. Each project can also name its own launch configuration and mixins.</p>
 <!-- example: settings layout-monorepo -->
 
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span>
@@ -1541,7 +1547,7 @@
 <li><strong>Codec</strong> names an empty list, so it takes no mixins at all.</li>
 </ul>
 <h2 id="several-workspace-folders">Several workspace folders</h2>
-<p>A multi-root workspace lists each folder’s projects under an entry of its own, labeled <em>Ceedling (folder)</em>. Each folder reads its own <code>.vscode/settings.json</code>, so each can describe its projects differently.</p>
+<p>A multi-root workspace lists each folder’s projects under an entry of its own. By default, each entry shows its workspace folder name followed by <code>/</code>, e.g. <code>firmware/</code>. A folder holding a single project with a <code>name</code> setting or a Ceedling project name shows the project’s label instead, as <a href="../../manual/running-tests/#project-labels">Project labels</a> explains. Each folder reads its own <code>.vscode/settings.json</code>, so each can describe its projects differently.</p>
 <!-- example: workspace layout-multi-root -->
 
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">{</span>
@@ -1563,7 +1569,7 @@
 </code></pre></div>
 <p>A folder without a Ceedling project adds no entry.</p>
 <h2 id="a-project-file-of-your-own">A project file of your own</h2>
-<p>A <code>path</code> can name a YAML file instead of a directory. A file named <code>project.yml</code> is the project itself. Any other file is applied as a mixin over the <code>project.yml</code> beside it. That suits a variant of a project, e.g. one for CI or a simulator, kept beside the main file.</p>
+<p>A <code>path</code> can name a YAML file instead of a directory. A file named <code>project.yml</code> or <code>ceedling.yml</code> is the project itself. Any other file is applied as a mixin over the <code>project.yml</code> or <code>ceedling.yml</code> beside it. That suits a variant of a project, e.g. one for CI or a simulator, kept beside the main file.</p>
 <!-- example: settings layout-project-file -->
 
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="p">{</span>
@@ -1573,7 +1579,7 @@
 <a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">    </span><span class="p">]</span>
 <a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="p">}</span>
 </code></pre></div>
-<p>From Ceedling 1.2.0, a directory may hold <code>ceedling.yml</code> in place of <code>project.yml</code>. The extension finds either one. A directory holding both is an error, as Ceedling itself reports it. Name the one to use in <code>path</code> to settle it.</p>
+<p>From Ceedling 1.2.0, a directory may hold <code>ceedling.yml</code> in place of <code>project.yml</code>. The extension finds either one. A directory holding both is an error, as Ceedling itself reports it. Name the one to use in <code>path</code> to settle it. Earlier versions look only for <code>project.yml</code>, so the extension reports a lone <code>ceedling.yml</code> as an error too. Rename it <code>project.yml</code>, or name it in <code>path</code>.</p>
 <h2 id="same-named-test-files">Same-named test files</h2>
 <p>Two test files may share a name in different directories, e.g. <code>test/unit/test_buffer.c</code> and <code>test/integration/test_buffer.c</code>. What works depends on the Ceedling version.</p>
 <table>
