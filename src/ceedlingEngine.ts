@@ -481,13 +481,15 @@ export class CeedlingEngine {
                     `Remove or rename one, or name the one to use in ceedlingExplorer.projects[].path.`,
             };
         }
-        // The extension always names the base in --project, which any Ceedling loads. Before 1.2.0,
-        // Ceedling's own lookup finds only project.yml, so a lone ceedling.yml fails as it would there.
+        // A lone ceedling.yml fails before 1.2.0, as when Ceedling looks for a project file itself.
+        // Only the --project the extension always passes would load it. A path already naming
+        // another yml can't name ceedling.yml too.
         if (project.alternateByDefault && !capabilities.ceedlingYml) {
+            const nameIt = project.ymlFileName === project.projectFileName ? ', name it in ceedlingExplorer.projects[].path,' : '';
             return {
                 kind: 'error',
-                message: `Project '${project.key}' in ${project.absPath} has only ceedling.yml, which Ceedling ${ceedling.release} doesn't find as a project file. ` +
-                    `Ceedling ${firstRelease('ceedlingYml')} and later do. Rename it project.yml, name it in ceedlingExplorer.projects[].path, or upgrade Ceedling.`,
+                message: `Only ceedling.yml exists in ${project.absPath}, and Ceedling before ${firstRelease('ceedlingYml')} looks only for project.yml, ` +
+                    `so it can't find project '${project.key}'. Rename it project.yml${nameIt} or use Ceedling ${firstRelease('ceedlingYml')} or later.`,
             };
         }
         // The last discovery's state is known only while the configuration it came from is unchanged.

@@ -177,10 +177,12 @@ function isDefaultProjectFile(fileName: string | undefined, platform: NodeJS.Pla
 
 // A YAML path names a project file. Any other path names a directory holding a default
 // project file. The key is the configured name, else an alternate file's base name, else the path.
+// A blank name counts as none.
 async function projectFromSetting(
     setting: ProjectSetting, globalMixins: readonly string[], root: string, platform: NodeJS.Platform, exists: (absPath: string) => Promise<boolean>,
 ): Promise<CeedlingProject> {
     const paths = pathsFor(platform);
+    const name = nameOf(setting.name);
     let directory = setting.path;
     let configuredFile: string | undefined;
     let key = setting.path;
@@ -195,8 +197,8 @@ async function projectFromSetting(
     const resolved = paths.resolve(root, directory);
     const absPath = platform === 'win32' ? withUppercaseDrive(resolved) : resolved;
     return {
-        key: setting.name ?? key,
-        name: setting.name,
+        key: name ?? key,
+        name,
         absPath,
         ...(await projectFiles(absPath, configuredFile, platform, exists)),
         debugLaunchConfig: setting.debugLaunchConfig ?? DEFAULT_DEBUG_LAUNCH_CONFIG,
@@ -243,6 +245,7 @@ export function projectState(resolved: unknown, platform: NodeJS.Platform): Proj
     };
 }
 
+// A project's name, from settings or `:project` ↳ `:name`, trimmed. A blank one would leave a blank label.
 function nameOf(value: unknown): string | undefined {
     return typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined;
 }

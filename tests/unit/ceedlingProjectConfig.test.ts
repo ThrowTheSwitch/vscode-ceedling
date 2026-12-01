@@ -52,12 +52,21 @@ suite('projectsFromSettings', () => {
         assert.strictEqual(project.absPath, '/ws/fw');
     });
 
-    // The name labels the project, and its key too, so ids stay as they were before.
-    test("an entry's name is kept apart from its key's other sources", async () => {
+    // A settings name keys the project as well as naming it. Only `name` tells a named project from
+    // one keyed by its path.
+    test("an entry's name is kept apart from its key, which its path gives when it has none", async () => {
         const [named, unnamed] = await projectsFromSettings({ projects: [{ path: 'fw', name: 'Firmware' }, { path: 'boot' }], mixins: [] },
             '/ws', 'linux', anyDirectory, noFiles);
         assert.deepStrictEqual([named.key, named.name], ['Firmware', 'Firmware']);
         assert.deepStrictEqual([unnamed.key, unnamed.name], ['boot', undefined]);
+    });
+
+    // A blank name would leave a blank label in the Testing view.
+    test('a blank name is no name, and a name is trimmed', async () => {
+        const [blank, padded] = await projectsFromSettings({ projects: [{ path: 'fw', name: '  ' }, { path: 'boot', name: ' Boot ' }], mixins: [] },
+            '/ws', 'linux', anyDirectory, noFiles);
+        assert.deepStrictEqual([blank.key, blank.name], ['fw', undefined]);
+        assert.deepStrictEqual([padded.key, padded.name], ['Boot', 'Boot']);
     });
 
     test('a yml path at the workspace root resolves to the root', async () => {

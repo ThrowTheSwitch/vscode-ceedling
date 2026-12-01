@@ -313,6 +313,20 @@ suite('Extension against a fake Ceedling', function () {
         assert.deepStrictEqual([...controller.coverageRunProfiles.keys()], ['gcov']);
     });
 
+    test("the folder's entry follows its only project's :project ↳ :name across rediscovery", async () => {
+        const scenarioFile = fileUri('fake-ceedling.json').fsPath;
+        const original = fs.readFileSync(scenarioFile, 'utf8');
+        try {
+            fs.writeFileSync(scenarioFile, JSON.stringify({ ...JSON.parse(original) as Record<string, unknown>, name: 'Q-36 Space Modulator' }));
+            await controller.whenDiscovered();
+            assert.strictEqual(controller.testController?.label, 'Q-36 Space Modulator');
+        } finally {
+            fs.writeFileSync(scenarioFile, original);
+            await controller.whenDiscovered();
+        }
+        assert.strictEqual(controller.testController.label, 'fake-project/');
+    });
+
     test('with testFileHierarchy, test files nest under their folders, and a folder runs each of its files', async () => {
         const settings = vscode.workspace.getConfiguration('ceedlingExplorer', project().uri);
         await settings.update('testFileHierarchy', true, vscode.ConfigurationTarget.WorkspaceFolder);

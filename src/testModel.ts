@@ -65,8 +65,8 @@ export function allIds(file: CeedlingFileNode): string[] {
     return [file.id, ...file.functions.flatMap(functionIds)];
 }
 
-// A folder's entry in the Testing view. Its only project's name names it, else the folder does,
-// with a trailing '/' marking a directory. Several projects each carry their own name beneath it.
+// A folder's entry in the Testing view: its only project's name, else the folder's name with a
+// trailing '/' marking a directory. With several projects, each node beneath carries its own name.
 export function controllerLabel(folderName: string, projects: readonly Pick<CeedlingProjectNode, 'name'>[]): string {
     return (projects.length === 1 ? projects[0]?.name : undefined) ?? `${folderName}/`;
 }

@@ -7,8 +7,9 @@
 #   <ceedling-version>  a throwtheswitch/madsciencelab-plugins image tag, e.g. 1.2.2
 #   <ceedling.gem>      the absolute path to a Ceedling .gem file, which then replaces the Ceedling of
 #                       CEEDLING_BASE (1.2.2)
-#   <suite>             stress, coverage, gated, layout, latency, mixed, upgrade, projectfiles, all, bullseye, or a
-#                       probe: probe:fixes, probe:overlap, probe:syscalls. `list` prints what `all` runs.
+#   <suite>             stress, coverage, gated, layout, latency, mixed, upgrade, projectfiles, all,
+#                       bullseye, or a probe: probe:fixes, probe:overlap, probe:syscalls. `list` prints
+#                       what `all` runs.
 #                       bullseye, never in `all`, needs BULLSEYE_INSTALLER, an unpacked Bullseye
 #                       Coverage installer for Linux x64, and BULLSEYE_LICENSE_KEY. Bullseye is
 #                       commercial, so each run installs it in the container, which keeps nothing.
