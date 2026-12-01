@@ -68,6 +68,12 @@ suite('buildRunPlan', () => {
         assert.deepStrictEqual(summarize(plan), ['function:test/test_a.c::test_1', 'file:test/test_b.c']);
     });
 
+    // A folder of the test file hierarchy targets each of its files. Holding every file of its
+    // project, it still runs them one by one, so each reports separately.
+    test("a folder's files run file by file, even when they are all of the project's", () => {
+        assert.deepStrictEqual(summarize(buildRunPlan(projects, [fileTarget(fileA), fileTarget(fileB)], [])), ['file:test/test_a.c', 'file:test/test_b.c']);
+    });
+
     test('a stale target naming nothing in the tree is ignored', () => {
         assert.deepStrictEqual(buildRunPlan(projects, [fn(fileA, 'test_gone'), project('nope')], []), []);
     });

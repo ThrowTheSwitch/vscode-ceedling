@@ -24,8 +24,9 @@ type ProjectSelection = { whole: boolean, files: Map<string, FileSelection> };
 // `include` undefined means run everything, file by file. A project-wide `test:all` runs only
 // when a project itself is included and nothing within it is excluded. A file whose every
 // function is selected runs as the file. An excluded case can't be left out of its function's
-// run, so its function still runs unless every one of its cases is excluded. Entries follow tree
-// order, and targets naming nothing in the tree are ignored.
+// run, so its function still runs unless every one of its cases is excluded. Entries follow the
+// projects' order and each project's files as Ceedling lists them. Targets naming nothing in the
+// tree are ignored.
 export function buildRunPlan(
     projects: readonly CeedlingProjectNode[], include: readonly PlanTarget[] | undefined, exclude: readonly PlanTarget[],
 ): RunPlanEntry[] {

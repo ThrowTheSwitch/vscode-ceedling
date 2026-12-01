@@ -18,6 +18,8 @@ Code coverage arrives in VS Code’s own coverage views. _Run with Coverage_ run
 
 Ceedling 1.2.0 is supported. Projects may use `ceedling.yml`. Same-named test files in different directories each work. Every run reruns its tests, because 1.2.0’s cached results don’t account for running a single test.
 
+A project with many test folders can nest its tests by folder. The new `ceedlingExplorer.testFileHierarchy` setting, contributed by [@mtnmbr](https://github.com/mtnmbr), shows `test/LEDs/test_BlinkTask.c` as `test/` › `LEDs/` › `BlinkTask`. Running a folder runs each of its test files.
+
 The _Testing_ view keeps itself current. It updates as you edit a test file, and rediscovers when test files come and go or a project or mixin file changes.
 
 Running, cancelling, and debugging tests are more dependable. A test whose result never arrives now shows an error explaining why, instead of quietly ending as skipped. Cancelling a run marks its tests skipped and stops only that run. Debugging reports the test file’s real results. Several races between runs, debug builds, _Clean_, _Clobber_, and edits to `project.yml` are gone.

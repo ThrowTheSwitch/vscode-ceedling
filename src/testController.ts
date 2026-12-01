@@ -13,6 +13,7 @@ import { ProblemMatcher } from './problemMatcher';
 import { buildRunPlan, type PlanTarget, type RunPlanEntry } from './runPlan';
 import { ActivityTracker } from './concurrency';
 import { SingleFlight } from './singleFlight';
+import { filesInFolder, groupByFolder, type TestFolder } from './testFileHierarchy';
 import { type CeedlingFileNode, type CeedlingProjectNode, type CeedlingTestFunction, type CoverageOutcome, coverageProfileLabel, type RunReporter } from './testModel';
 import { createRunReporter, type ReportMessage } from './testReporting';
 import { Debouncer, settingsChangeEffects, type SourceEvent, sourceEventEffect, watcherChanges } from './watchPolicy';
@@ -48,7 +49,8 @@ export class CeedlingTestController {
     private readonly sourceWatchers = new Map<string, vscode.Disposable>();
     private readonly editReparses = new Debouncer(EDIT_REPARSE_DELAY_MS);
 
-    private readonly targets = new WeakMap<vscode.TestItem, PlanTarget>();
+    // What each item runs. A folder of the test file hierarchy runs each of its test files.
+    private readonly targets = new WeakMap<vscode.TestItem, PlanTarget[]>();
     // Item ids are unique only within a project, so lookups are scoped by project key.
     private readonly items = new Map<string, Map<string, vscode.TestItem>>();
     private projects: CeedlingProjectNode[] = [];
@@ -383,22 +385,41 @@ export class CeedlingTestController {
             return;
         }
         const multiProject = this.projects.length > 1;
+        const hierarchy = this.engine.setting('testFileHierarchy');
         const rootItems: vscode.TestItem[] = [];
         for (const project of this.projects) {
             const projectItems = new Map<string, vscode.TestItem>();
             this.items.set(project.projectKey, projectItems);
-            const fileItems = project.files.map((file) => this.buildFileItem(controller, project.projectKey, file, projectItems));
+            const absPath = this.engine.getProjectAbsPath(project.projectKey);
+            const childItems = hierarchy
+                ? this.buildFolderChildren(controller, project.projectKey, absPath, groupByFolder(project.files, absPath, path), projectItems)
+                : project.files.map((file) => this.buildFileItem(controller, project.projectKey, file, projectItems));
             if (multiProject) {
                 const projectItem = controller.createTestItem(project.projectKey, project.label);
-                projectItem.children.replace(fileItems);
-                this.targets.set(projectItem, { kind: 'project', projectKey: project.projectKey });
+                projectItem.children.replace(childItems);
+                this.targets.set(projectItem, [{ kind: 'project', projectKey: project.projectKey }]);
                 rootItems.push(projectItem);
             } else {
-                rootItems.push(...fileItems);
+                rootItems.push(...childItems);
             }
         }
         controller.items.replace(rootItems);
         this.logger.debug(`rebuildTree: ${this.projects.length} project(s)`);
+    }
+
+    // A folder's subfolders, then its files. A folder's directory uri makes the Testing view's
+    // "Go to Test" reveal it in the Explorer.
+    private buildFolderChildren(
+        controller: vscode.TestController, projectKey: string, projectAbsPath: string, folder: TestFolder,
+        projectItems: Map<string, vscode.TestItem>,
+    ): vscode.TestItem[] {
+        const folderItems = folder.folders.map((child) => {
+            const item = controller.createTestItem(child.id, child.label, vscode.Uri.file(path.resolve(projectAbsPath, child.id)));
+            this.targets.set(item, filesInFolder(child).map((file): PlanTarget => ({ kind: 'file', projectKey, fileId: file.id })));
+            item.children.replace(this.buildFolderChildren(controller, projectKey, projectAbsPath, child, projectItems));
+            return item;
+        });
+        return [...folderItems, ...folder.files.map((file) => this.buildFileItem(controller, projectKey, file, projectItems))];
     }
 
     private buildFileItem(
@@ -406,7 +427,7 @@ export class CeedlingTestController {
     ): vscode.TestItem {
         const uri = vscode.Uri.file(file.absPath);
         const fileItem = controller.createTestItem(file.id, file.label, uri);
-        this.targets.set(fileItem, { kind: 'file', projectKey, fileId: file.id });
+        this.targets.set(fileItem, [{ kind: 'file', projectKey, fileId: file.id }]);
         projectItems.set(file.id, fileItem);
         fileItem.children.replace(file.functions.map((fn) => this.buildFunctionItem(controller, projectKey, file, fn, uri, projectItems)));
         return fileItem;
@@ -418,12 +439,12 @@ export class CeedlingTestController {
     ): vscode.TestItem {
         const item = controller.createTestItem(fn.id, fn.label, uri);
         item.range = new vscode.Range(fn.line, 0, fn.line, 0);
-        this.targets.set(item, { kind: 'function', projectKey, fileId: file.id, functionId: fn.id });
+        this.targets.set(item, [{ kind: 'function', projectKey, fileId: file.id, functionId: fn.id }]);
         projectItems.set(fn.id, item);
         item.children.replace(fn.cases.map((testCase) => {
             const caseItem = controller.createTestItem(testCase.id, testCase.label, uri);
             caseItem.range = new vscode.Range(testCase.line, 0, testCase.line, 0);
-            this.targets.set(caseItem, { kind: 'case', projectKey, fileId: file.id, functionId: fn.id, caseId: testCase.id });
+            this.targets.set(caseItem, [{ kind: 'case', projectKey, fileId: file.id, functionId: fn.id, caseId: testCase.id }]);
             projectItems.set(testCase.id, caseItem);
             return caseItem;
         }));
@@ -436,7 +457,7 @@ export class CeedlingTestController {
             if (!target) {
                 this.logger.warn(`planFor: no target for TestItem '${item.id}', skipping`);
             }
-            return target ? [target] : [];
+            return target ?? [];
         });
         return buildRunPlan(this.projects, request.include && toTargets(request.include), toTargets(request.exclude ?? []));
     }
@@ -518,8 +539,8 @@ export class CeedlingTestController {
             for (const item of plan.flatMap((entry) => this.itemsOf(entry))) {
                 if (!excluded.has(item)) run.enqueued(item);
             }
-            // Entries run one at a time, in tree order, so results arrive in a predictable order. The
-            // engine alone would let runs in separate project directories overlap.
+            // Entries run one at a time, in the order Ceedling lists their files, so results arrive in
+            // a predictable order. The engine alone would let runs in separate project directories overlap.
             /* eslint-disable no-await-in-loop -- sequential by design, see above */
             for (const entry of plan) {
                 if (token.isCancellationRequested) break;

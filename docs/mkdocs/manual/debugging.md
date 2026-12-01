@@ -68,7 +68,7 @@ A failed build starts no debugger. The _Testing_ view and the _Test Results_ pan
 
 Debugging always covers a whole test file. Ceedling compiles and runs each test file as one executable, so debugging one test function, or one parametrized case, still debugs its entire file. Set breakpoints in the test you care about, and expect the file’s other tests to run too.
 
-Debugging several files at once debugs only the first, with a notification saying so.
+Debugging several files at once, such as a [test folder][test-folders], debugs only the first, with a notification saying so.
 
 ## Crashing tests
 
@@ -87,6 +87,7 @@ The setting offers three choices.
 
 [howto]: ../howto/debug-a-test.md
 [projects]: configuration.md#ceedlingexplorerprojects
+[test-folders]: running-tests.md#test-folders
 [upgrade]: ../howto/upgrade-ceedling.md
 [use-backtrace-docs]: https://docs.throwtheswitch.org/Ceedling/latest/configuration/reference/project/#use_backtrace
 
