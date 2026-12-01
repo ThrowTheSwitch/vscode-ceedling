@@ -114,7 +114,7 @@
                 "type": "string"
               },
               "name": {
-                "description": "Name for the project tests folder. If not defined, the yml or folder name is used",
+                "description": "The project's label in the Testing view. It takes precedence over the Ceedling project name, :project ↳ :name in the project's Ceedling configuration. A folder holding only this project shows its label on the folder's entry, or without either name, the workspace folder name followed by /. In a folder holding several projects, a project without either name is labeled by its path, or for a YAML file other than project.yml or ceedling.yml, by that file's name without its extension.",
                 "type": "string"
               },
               "mixins": {

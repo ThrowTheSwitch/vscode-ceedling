@@ -22,7 +22,13 @@ A project file outside the folder’s root needs the project’s directory in `p
 
 ## Several projects in one folder
 
-A folder holding several projects lists each one. The _Testing_ view then shows each project by its `name`, with its test files beneath it. Each project can name its own launch configuration and mixins.
+A folder holding several projects lists each one beneath the folder’s entry, which shows the workspace folder name followed by `/`, e.g. `monorepo/`. Each project is labeled by the first of these it has.
+
+1. Its `name` setting, in `ceedlingExplorer.projects`.
+2. Its Ceedling project name, `:project` ↳ `:name` in its own Ceedling configuration.
+3. Its `path`, or for a YAML file other than `project.yml` or `ceedling.yml`, that file’s name without its extension.
+
+[Project labels][project-labels] explains the terms. Each project can also name its own launch configuration and mixins.
 
 <!-- example: settings layout-monorepo -->
 
@@ -45,7 +51,7 @@ The three projects take their mixins three ways.
 
 ## Several workspace folders
 
-A multi-root workspace lists each folder’s projects under an entry of its own, labeled _Ceedling (folder)_. Each folder reads its own `.vscode/settings.json`, so each can describe its projects differently.
+A multi-root workspace lists each folder’s projects under an entry of its own. By default, each entry shows its workspace folder name followed by `/`, e.g. `firmware/`. A folder holding a single project with a `name` setting or a Ceedling project name shows the project’s label instead, as [Project labels][project-labels] explains. Each folder reads its own `.vscode/settings.json`, so each can describe its projects differently.
 
 <!-- example: workspace layout-multi-root -->
 
@@ -75,7 +81,7 @@ A folder without a Ceedling project adds no entry.
 
 ## A project file of your own
 
-A `path` can name a YAML file instead of a directory. A file named `project.yml` is the project itself. Any other file is applied as a mixin over the `project.yml` beside it. That suits a variant of a project, e.g. one for CI or a simulator, kept beside the main file.
+A `path` can name a YAML file instead of a directory. A file named `project.yml` or `ceedling.yml` is the project itself. Any other file is applied as a mixin over the `project.yml` or `ceedling.yml` beside it. That suits a variant of a project, e.g. one for CI or a simulator, kept beside the main file.
 
 <!-- example: settings layout-project-file -->
 
@@ -88,7 +94,7 @@ A `path` can name a YAML file instead of a directory. A file named `project.yml`
 }
 ```
 
-From Ceedling 1.2.0, a directory may hold `ceedling.yml` in place of `project.yml`. The extension finds either one. A directory holding both is an error, as Ceedling itself reports it. Name the one to use in `path` to settle it.
+From Ceedling 1.2.0, a directory may hold `ceedling.yml` in place of `project.yml`. The extension finds either one. A directory holding both is an error, as Ceedling itself reports it. Name the one to use in `path` to settle it. Earlier versions look only for `project.yml`, so the extension reports a lone `ceedling.yml` as an error too. Rename it `project.yml`, or name it in `path`.
 
 ## Same-named test files
 
@@ -106,6 +112,7 @@ Ceedling 1.2.0 and later tell the files apart by their paths, and so does the ex
 Ceedling 1.2.0 and 1.2.1 make one exception. They can’t build a test file whose path within the test path ends another same-named file’s path, e.g. `test/test_calc.c` beside `test/unit/test_calc.c`. Ceedling 1.2.2 builds both. The [Known Issues][known-issues] describe it.
 
 [first-run]: first-run.md
+[project-labels]: ../manual/running-tests.md#project-labels
 [known-issues]: https://github.com/ThrowTheSwitch/vscode-ceedling/blob/master/docs/KnownIssues.md
 
 <br/><br/>

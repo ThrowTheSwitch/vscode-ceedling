@@ -18,6 +18,8 @@ Code coverage arrives in VS Code’s own coverage views. _Run with Coverage_ run
 
 Ceedling 1.2.0 is supported. Projects may use `ceedling.yml`. Same-named test files in different directories each work. Every run reruns its tests, because 1.2.0’s cached results don’t account for running a single test.
 
+The _Testing_ view now labels each workspace folder’s entry by its folder. The entry shows the workspace folder name followed by `/`, e.g. `firmware/`, where it once read only _Ceedling_. A project can also be labeled by its Ceedling project name, the `:project` ↳ `:name` that Ceedling prints in its banner. The `name` setting in `ceedlingExplorer.projects` takes precedence over the Ceedling project name. See [Project labels](https://docs.throwtheswitch.org/vscode-ceedling/latest/manual/running-tests/#project-labels).
+
 A project with many test folders can nest its tests by folder. The new `ceedlingExplorer.testFileHierarchy` setting, contributed by [@mtnmbr](https://github.com/mtnmbr), shows `test/LEDs/test_BlinkTask.c` as `test/` › `LEDs/` › `BlinkTask`. Running a folder runs each of its test files.
 
 The _Testing_ view keeps itself current. It updates as you edit a test file, and rediscovers when test files come and go or a project or mixin file changes.

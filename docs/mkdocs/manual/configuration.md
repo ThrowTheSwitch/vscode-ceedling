@@ -26,8 +26,12 @@ The Ceedling projects in the workspace folder, one entry each. With none, the fo
 
 Each entry has four fields.
 
-- `path` names the project, relative to the workspace folder. It is required. It is either a directory holding a `project.yml`, or a YAML file, `.yml` or `.yaml`. A YAML file other than `project.yml` is applied as a mixin over the `project.yml` beside it. With Ceedling 1.2.0 and later, `ceedling.yml` works in place of `project.yml`, but a directory may not hold both.
-- `name` labels the project in the _Testing_ view, which lists projects by name when a folder holds several. Without it, the label is the path. A YAML file other than `project.yml` gives its file name, without the extension. Each label must be unique, since a later entry with the same one replaces the earlier.
+- `path` names the project, relative to the workspace folder. It is required. It is either a directory holding a `project.yml`, or a YAML file, `.yml` or `.yaml`. A YAML file named `project.yml` or `ceedling.yml` is the project itself. Any other YAML file is applied as a mixin over the `project.yml` or `ceedling.yml` beside it. With Ceedling 1.2.0 and later, `ceedling.yml` works in place of `project.yml`, but a directory may not hold both. Earlier versions look only for `project.yml`, so there a `ceedling.yml` works only when `path` names it.
+- `name` labels the project in the _Testing_ view. [Project labels][project-labels] calls it the `name` setting, to keep it apart from two other names.
+    - It takes precedence over the Ceedling project name, `:project` ↳ `:name` in the project’s Ceedling configuration.
+    - Without either, the project is labeled by its `path`. A `path` naming a YAML file other than `project.yml` or `ceedling.yml` gives that file’s name, without its extension, instead.
+    - When the workspace folder holds only this project, the `name` setting, or else the Ceedling project name, labels the folder’s entry in place of the workspace folder name. Without either, the entry shows the workspace folder name followed by `/`.
+    - Each entry’s `name`, or without one the label its `path` gives, must be unique. A later entry with the same one replaces the earlier. Ceedling project names may repeat.
 - `debugLaunchConfig` is the *name* of the `launch.json` configuration that debugs the project’s tests. Without it, the project debugs with a configuration named `ceedling`. See [Debugging][debugging].
 - `mixins` are the project’s own [mixins][mixins], lowest to highest priority. Without them, the project uses `ceedlingExplorer.mixins`. An explicit `[]` opts the project out of that workspace-wide list.
 
@@ -147,6 +151,7 @@ Bind a keyboard shortcut to either by its ID. Running, debugging, and refreshing
 [runs-ceedling]: getting-started.md#how-the-extension-runs-ceedling
 [run-tasks]: running-tests.md#how-a-run-calls-ceedling
 [labels]: running-tests.md#test-labels
+[project-labels]: running-tests.md#project-labels
 [folders]: running-tests.md#test-folders
 [mixins]: #mixins
 [coverage-args]: #ceedlingexplorercoveragecommandargs

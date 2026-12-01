@@ -96,11 +96,17 @@ The extension is a native Testing API client, plus a handful of workspace, debug
 
 ### Activation and lifetime
 
-VS Code activates the extension once startup finishes, or sooner in a workspace containing `project.yml` or `ceedling.yml` (`activationEvents`). `activate()` in `main.ts` creates one `CeedlingTestController` per workspace folder, keyed by folder URI. `workspace.onDidChangeWorkspaceFolders` adds and disposes them, and relabels the rest. VS Code disposes `context.subscriptions` in order. The controllers, stopping their Ceedling processes, go before the logger, which goes last. A disposed `Logger` logs nothing, since a closed channel throws. `context.extensionMode` selects two variants. `Development` adds Ceedling debug verbosity to runs, and `Test` makes `activate()` return `CeedlingExplorerApi` for the integration tests.
+VS Code activates the extension once startup finishes, or sooner in a workspace containing `project.yml` or `ceedling.yml` (`activationEvents`). `activate()` in `main.ts` creates one `CeedlingTestController` per workspace folder, keyed by folder URI. `workspace.onDidChangeWorkspaceFolders` adds and disposes them. VS Code disposes `context.subscriptions` in order. The controllers, stopping their Ceedling processes, go before the logger, which goes last. A disposed `Logger` logs nothing, since a closed channel throws. `context.extensionMode` selects two variants. `Development` adds Ceedling debug verbosity to runs, and `Test` makes `activate()` return `CeedlingExplorerApi` for the integration tests.
 
 ### The Testing API
 
-A `CeedlingTestController` owns at most one `vscode.TestController`, created by `tests.createTestController()` once discovery finds a project. A folder without one adds nothing to the Testing view. A failed discovery keeps the TestController, emptied, until the next discovery.
+A `CeedlingTestController` owns at most one `vscode.TestController`, created by `tests.createTestController()` once discovery finds a project. A folder without one adds nothing to the Testing view. A failed discovery keeps the TestController, emptied, until the next discovery. `controllerLabel()` labels it after every discovery, from three sources that are each called a name.
+
+- **The `name` setting**, `ceedlingExplorer.projects[].name`, held as `CeedlingProject.name`. It also keys the project. Blank is unset.
+- **The Ceedling project name**, `:project` ↳ `:name` from `dumpconfig`, held as `ProjectState.name`. Blank is unset.
+- **The workspace folder name**, `vscode.WorkspaceFolder.name`.
+
+`discover()` gives each `CeedlingProjectNode` the first of the `name` setting and the Ceedling project name as its `name`, and that or its key as its `label`. The TestController shows its only project’s `name`, when it has one. Otherwise it shows the workspace folder name followed by `/`. The Ceedling project name and the workspace folder name only label. Project keys scope ids, so a new Ceedling project name moves no test, though a new `name` setting does.
 
 - **The tree.** `createTestItem()` builds a project item (with several projects), folder items (with `ceedlingExplorer.testFileHierarchy`), file items, function items, and case items. Function and case items carry a `range`, which places their gutter icons. A folder item's directory `uri` lets _Go to Test_ reveal it. `items.replace()` and `children.replace()` swap whole levels. A `WeakMap<TestItem, PlanTarget[]>` maps each item back to what it runs, which for a folder is each of its files.
 - **Handlers.** `resolveHandler` for the root, and `refreshHandler` for the refresh button, both start discovery.
@@ -333,7 +339,7 @@ Every version gate reads one of two tables in `ceedlingVersions.ts`. Each names 
 | `forceTestRerun` | 1.2.0 | Application | Every build adds `--force-test-rerun` |
 | `pathQualifiedTestTasks` | 1.2.0 | Application | `test:` tasks take the file’s project-relative path |
 | `pathQualifiedCoverageTasks` | 1.2.1 | Application | `gcov:` and `bullseye:` tasks take the path too |
-| `ceedlingYml` | 1.2.0 | Application | `ceedling.yml` is a default project file |
+| `ceedlingYml` | 1.2.0 | Application | `ceedling.yml` is a default project file. A launcher handing off finds it, but the installation it hands to looks again. Its two load errors need an exact release |
 | `nestedTestBuilds` | 1.2.0 | Application | Same-named test files build apart. See `testBuildLayout()` |
 | `projectPathTestNames` | 1.2.2 | Application | A test’s build directories sit under its path from the project root |
 | `readOnlyDiscovery` | 1.2.1 | Application | `dumpconfig` and `files:test` run without the project’s locks |

@@ -19,6 +19,7 @@ A project that can’t be discovered leaves its whole workspace folder without t
 - **“Failed to list the test files of Ceedling project …”** `ceedling files:test` failed. Check the project’s `:paths:` ↳ `:test:` entries.
 - **“The project path … does not exist or is not a directory.”** A `ceedlingExplorer.projects[].path` names nothing. Paths are relative to the workspace folder.
 - **“Both project.yml and ceedling.yml exist in …”** Ceedling can’t tell which file is the project. Remove or rename one, or name the one to use in `ceedlingExplorer.projects[].path`.
+- **“Only ceedling.yml exists in …”** The project runs a Ceedling before 1.2.0, which looks only for `project.yml`. Rename the file `project.yml`, or use Ceedling 1.2.0 or later. Naming `ceedling.yml` in `ceedlingExplorer.projects[].path` works too, unless that `path` already names another YAML file.
 - **“ceedlingExplorer.… must be …”** A setting holds the wrong kind of value, e.g. a single string where a list belongs. Fix it in `settings.json`.
 - **“The required Ceedling plugin 'report_tests_log_factory' did not take effect …”** A configured mixin is invalid, so the extension’s own mixin didn’t apply. Check `ceedlingExplorer.mixins` and each `projects[].mixins`.
 - **“Failed to load Ceedling project: …”** Discovery failed unexpectedly. Please [report it][issues], with the log’s copy of the message.
