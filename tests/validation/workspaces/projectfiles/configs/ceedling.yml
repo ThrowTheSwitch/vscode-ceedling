@@ -1,0 +1,12 @@
+---
+:project:
+  :name: From ceedling.yml
+  :build_root: build
+:paths:
+  :test:
+    - "+:test/**"
+  :source:
+    - src/**
+  :include:
+    - src/**
+...
