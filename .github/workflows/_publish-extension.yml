@@ -142,8 +142,10 @@ jobs:
         path: vscode-ceedling-*.vsix
         if-no-files-found: error
 
+  # Named for what it does. A prerelease only rehearses. The Trusted Publishing policy matches
+  # this file and the environment, never the job's name.
   publish-marketplace:
-    name: Publish to the VS Code Marketplace
+    name: ${{ inputs.prerelease && 'Rehearse VS Code Marketplace Publishing' || 'Publish to the VS Code Marketplace' }}
     needs: build-and-release
     runs-on: ubuntu-latest
     # The Trusted Publishing policy accepts only this environment, which requires a reviewer.
