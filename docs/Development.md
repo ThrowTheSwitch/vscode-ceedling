@@ -448,9 +448,15 @@ A Trusted Publishing policy on the `throw-the-switch` publisher allows the excha
 
 Renaming the workflow file or the environment therefore breaks publishing until the policy changes to match.
 
-The `marketplace` environment, under the repository’s _Settings › Environments_, gates the exchange on GitHub’s side. It requires a maintainer’s approval for each run, and allows only `v*` tags to deploy.
+The `marketplace` environment, under the repository’s _Settings › Environments_, gates the exchange on GitHub’s side. The gate is who can run the job, and what code runs inside it.
+- **Required reviewers:** Project maintainers may approve, including the maintainer who pushed the tag. One maintainer can then release alone, and the other can release in their absence.
+- **No administrator bypass:** every publish waits for a reviewer’s approval, even one an administrator starts.
+- **Deployment rule:** only `v*` tags may deploy. No branch or pull request reaches the credential.
+- **No install scripts:** the Marketplace job installs its packages with `npm ci --ignore-scripts`. A compromised dependency then can’t use the job’s OIDC token to publish. A step checks that `vsce` still runs, on every prerelease.
 
-This project keeps no local publishing route. Its former Azure DevOps personal access token, `VSCE_PAT`, has expired, and Trusted Publishing replaces it.
+Every other workflow gets a read-only token by default, which the repository’s _Settings › Actions › General_ sets. `ci.yml` declares the same, and each release workflow declares only what it needs.
+
+This project keeps no local publishing route.
 
 ---
 
