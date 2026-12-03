@@ -13,9 +13,10 @@
 #
 # After the release:
 #   1. Approve the Marketplace job when GitHub asks. The `marketplace` environment requires it.
-#   2. Set package.json's version to the next release's x.y.z-dev, e.g. 2.2.0-dev, and commit.
-#   3. Deploy the release's documentation with `just docs-deploy-latest <version>`.
-# docs/Development.md covers each step.
+#   2. Deploy the release's documentation with `just docs-deploy-latest <version>`.
+#   3. On next_version, set the next release's x.y.z-dev, e.g. 2.2.0-dev, with
+#      `npm version <next>-dev --no-git-tag-version`, and commit package.json and package-lock.json.
+# docs/Development.md section 9 covers each step.
 #
 # Related workflows:
 #   prerelease.yml — a prerelease tag, e.g. v2.1.0-pre.1, publishes to GitHub only
