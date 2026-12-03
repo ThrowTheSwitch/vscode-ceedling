@@ -16,7 +16,7 @@
     }
   ],
   "publisher": "throw-the-switch",
-  "version": "2.1.0",
+  "version": "2.1.0-dev",
   "license": "MIT",
   "homepage": "https://docs.throwtheswitch.org/vscode-ceedling/latest/",
   "repository": {
@@ -50,7 +50,6 @@
     "watch": "npm run -S esbuild-base -- --sourcemap --watch",
     "rebuild": "npm run clean && npm run build",
     "package": "vsce package",
-    "publish": "vsce publish",
     "test:unit": "rimraf out-test && tsc -p test.tsconfig.json && mocha --ui tdd \"out-test/tests/unit/**/*.test.js\"",
     "test:integration": "npm run -s build && rimraf out-test && tsc -p test.tsconfig.json && node ./out-test/tests/integration/main.js",
     "test": "npm run -s typecheck && npm run -s test:unit && npm run -s build && node ./out-test/tests/integration/main.js",
@@ -75,7 +74,7 @@
     "@types/vscode": "~1.88.0",
     "@types/xml2js": "^0.4.3",
     "@vscode/test-electron": "^3.1.0",
-    "@vscode/vsce": "^3.9.2",
+    "@vscode/vsce": "^4.1.1",
     "c8": "^12.0.0",
     "esbuild": "^0.28.1",
     "eslint": "^10.13.0",

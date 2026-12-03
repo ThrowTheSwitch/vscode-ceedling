@@ -1,0 +1,204 @@
+# Reusable workflow, called by release.yml (prerelease: false) and prerelease.yml
+# (prerelease: true). It is not triggered directly.
+#
+# Builds the extension from the calling workflow's tag, publishes a GitHub release or prerelease
+# with the .vsix attached, and then, for a release only, publishes that same .vsix to the VS Code
+# Marketplace. The structure follows Ceedling's _publish-gem.yml.
+#
+# Version stamping:
+#   package.json holds the next release's version with a -dev suffix, e.g. 2.1.0-dev. This job
+#   stamps the tag's version into it before packaging, so a published .vsix is the only build that
+#   reports a release's version. See stamp_extension_version.sh.
+#     v2.1.0-pre.1  →  2.1.0-pre.1
+#     v2.1.0        →  2.1.0
+#
+# Release notes:
+#   release_notes.sh chooses the CHANGELOG.md section. A release needs its own version's section,
+#   and fails first thing without one. A prerelease takes its version's section, else [Unreleased],
+#   else GitHub's generated notes.
+#
+# Marketplace publishing:
+#   A separate final job, scoped to the `marketplace` environment, so that environment's required
+#   reviewer gates only the Marketplace and not the GitHub release. It runs last because a version
+#   published there can never be published again, even after it is deleted. The GitHub release
+#   therefore exists before the Marketplace version does, as in Ceedling. If the Marketplace job
+#   is rejected or fails, re-run it. The GitHub release stays as it is.
+#
+#   Authentication is the Marketplace's trusted publishing. The job's GitHub OIDC token is traded
+#   for a credential that lasts 15 minutes, so no token is stored in this repository. A Trusted
+#   Publishing policy on the throw-the-switch publisher allows the trade. It names this file,
+#   _publish-extension.yml, and the `marketplace` environment, so renaming either breaks
+#   publishing until the policy is updated to match.
+#
+#   A prerelease runs the same job, but only rehearses the trade, discarding the credential. A
+#   broken policy then shows on a prerelease, before a release depends on it.
+#
+#   The `marketplace` environment's settings live in GitHub, under Settings › Environments:
+#   - Required reviewers: mkarlesky and mvandervoord. Either may approve, the tag's pusher
+#     included, so one maintainer can release alone, and a backup can release in their absence.
+#   - Administrators can't bypass the approval. Every publish waits for a reviewer.
+#   - Only `v*` tags may deploy. No branch or pull request can reach the credential.
+#
+#   The job that holds the credential runs no dependency's install scripts. A compromised
+#   package could otherwise use the job's OIDC token to publish a version of its own.
+
+name: Build and Publish the Extension
+
+on:
+  workflow_call:
+    inputs:
+      prerelease:
+        type: boolean
+        required: true
+        description: 'true = GitHub prerelease only, false = GitHub release and the Marketplace'
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  build-and-release:
+    name: Build and Publish the GitHub Release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v7
+
+    # First, so a release tag without its CHANGELOG.md section fails before anything else runs.
+    # Exit 1 means a prerelease found no section, and leaves the notes to GitHub. Any other
+    # failure, or exit 1 for a release, stops the job.
+    - name: Write the release notes
+      id: changelog
+      env:
+        PRERELEASE: ${{ inputs.prerelease }}
+      run: |
+        BODY_FILE="${RUNNER_TEMP}/release_body.md"
+        echo "file=${BODY_FILE}" >> "$GITHUB_OUTPUT"
+        STATUS=0
+        .github/workflows/release_notes.sh "${GITHUB_REF_NAME}" CHANGELOG.md "${BODY_FILE}" || STATUS=$?
+        if [ "$STATUS" -eq 0 ]; then
+          echo "found=true" >> "$GITHUB_OUTPUT"
+        elif [ "$STATUS" -eq 1 ] && [ "$PRERELEASE" = true ]; then
+          echo "found=false" >> "$GITHUB_OUTPUT"
+        else
+          exit "$STATUS"
+        fi
+
+    - name: Install Node.js
+      uses: actions/setup-node@v7
+      with:
+        node-version: 22
+
+    - name: Install the package
+      run: npm ci
+
+    # VS Code's integration tests need a display. Xvfb provides one on Linux.
+    - name: Run the tests
+      run: xvfb-run -a npm test
+
+    - name: Stamp the version from the tag
+      id: version
+      run: |
+        .github/workflows/stamp_extension_version.sh "${GITHUB_REF_NAME}" package.json
+        echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+
+    - name: Package the extension
+      run: npm run package
+
+    - name: Log the release notes source (changelog section)
+      if: steps.changelog.outputs.found == 'true'
+      run: echo "Publishing with the CHANGELOG.md section as the release notes."
+
+    - name: Publish the GitHub release (changelog section)
+      if: steps.changelog.outputs.found == 'true'
+      uses: softprops/action-gh-release@v3
+      with:
+        prerelease: ${{ inputs.prerelease }}
+        body_path: ${{ steps.changelog.outputs.file }}
+        files: vscode-ceedling-*.vsix
+
+    - name: Log the release notes source (generated)
+      if: steps.changelog.outputs.found != 'true'
+      run: echo "No CHANGELOG.md section for this prerelease; publishing with GitHub's generated notes."
+
+    - name: Publish the GitHub release (generated notes)
+      if: steps.changelog.outputs.found != 'true'
+      uses: softprops/action-gh-release@v3
+      with:
+        prerelease: ${{ inputs.prerelease }}
+        generate_release_notes: true
+        files: vscode-ceedling-*.vsix
+
+    # Hands the .vsix to the Marketplace job, which publishes this exact file rather than
+    # rebuilding it.
+    - name: Upload the package for the Marketplace
+      uses: actions/upload-artifact@v7
+      with:
+        name: vscode-ceedling-vsix
+        path: vscode-ceedling-*.vsix
+        if-no-files-found: error
+
+  publish-marketplace:
+    name: Publish to the VS Code Marketplace
+    needs: build-and-release
+    runs-on: ubuntu-latest
+    # The Trusted Publishing policy accepts only this environment, which requires a reviewer.
+    environment: marketplace
+    permissions:
+      contents: read     # Only checks out the repository's scripts
+      id-token: write    # Traded for the Marketplace credential
+    env:
+      VERSION: ${{ needs.build-and-release.outputs.version }}
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v7
+
+    - name: Install Node.js
+      uses: actions/setup-node@v7
+      with:
+        node-version: 22
+
+    # vsce, at the version package-lock.json pins. --ignore-scripts runs no package's install
+    # script while this job can mint the credential, so a compromised dependency can't publish.
+    - name: Install the package
+      run: npm ci --ignore-scripts
+
+    # Proves vsce loads without its install scripts, on every prerelease, before a release
+    # depends on it.
+    - name: Check vsce runs
+      run: npx vsce --version
+
+    - name: Download the package
+      uses: actions/download-artifact@v8
+      with:
+        name: vscode-ceedling-vsix
+
+    # A prerelease trades for a credential and discards it. Its success is the rehearsal.
+    - name: Rehearse the trusted publishing exchange
+      if: ${{ inputs.prerelease }}
+      run: .github/workflows/rehearse_marketplace_exchange.sh throw-the-switch
+
+    # --skip-duplicate lets a re-run after a failed confirmation go on to confirm again, rather than
+    # stop on a version the first run already published.
+    - name: Publish to the Marketplace
+      if: ${{ !inputs.prerelease }}
+      run: npx vsce publish --oidc --skip-duplicate --packagePath "vscode-ceedling-${VERSION}.vsix"
+
+    # vsce can report success for an upload the Marketplace never kept (microsoft/vscode-vsce#1354),
+    # so the release is confirmed against the public listing, which can lag a few minutes.
+    - name: Confirm the Marketplace lists the release
+      if: ${{ !inputs.prerelease }}
+      run: |
+        for _ in $(seq 1 20); do
+          if npx vsce show throw-the-switch.vscode-ceedling --json | jq -e --arg v "$VERSION" 'any(.versions[]; .version == $v)' >/dev/null; then
+            echo "The Marketplace lists ${VERSION}."
+            exit 0
+          fi
+          sleep 30
+        done
+        echo "error: the Marketplace doesn't list ${VERSION} 10 minutes after publishing." >&2
+        exit 1

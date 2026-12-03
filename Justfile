@@ -3,7 +3,7 @@ node_modules_volume := "vscode-ceedling-node-modules"
 vscode_test_volume := "vscode-ceedling-vscode-test"
 workspace := justfile_directory()
 
-docker_run := "docker run --rm -i -e SIDECAR=1 -e VSCE_PAT -v " + workspace + ":/workspace -v " + node_modules_volume + ":/workspace/node_modules -v " + vscode_test_volume + ":/workspace/.vscode-test -w /workspace " + image_name
+docker_run := "docker run --rm -i -e SIDECAR=1 -v " + workspace + ":/workspace -v " + node_modules_volume + ":/workspace/node_modules -v " + vscode_test_volume + ":/workspace/.vscode-test -w /workspace " + image_name
 
 # just with no arguments lists recipes instead of running the first one defined
 default:
@@ -75,21 +75,10 @@ validate-matrix *ARGS="": image
 package: image
     just _run "npm run package"
 
-# Publish the extension to the marketplace (requires VSCE_PAT in the environment)
-publish: image
-    #!/usr/bin/env bash
-    set -euo pipefail
-    if [ -z "${VSCE_PAT:-}" ]; then
-        echo "error: VSCE_PAT is not set" >&2
-        exit 1
-    fi
-    just _run "npm run publish"
-
 # Drop into an interactive shell in the container, with `just` recipes usable directly inside
 shell: image
     docker run --rm -it \
         -e SIDECAR=1 \
-        -e VSCE_PAT \
         -v {{workspace}}:/workspace \
         -v {{node_modules_volume}}:/workspace/node_modules \
         -v {{vscode_test_volume}}:/workspace/.vscode-test \

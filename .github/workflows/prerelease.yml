@@ -1,0 +1,43 @@
+# Prerelease workflow.
+#
+# Builds the extension from a prerelease tag and publishes it as a GitHub prerelease with the
+# .vsix attached, for testers to install by hand. It never publishes to the Marketplace, which
+# refuses a version with a prerelease suffix. _publish-extension.yml does the work; this file only
+# chooses a prerelease.
+#
+# Trigger: a tag v*.*.*-pre.*, v*.*.*-beta.*, or v*.*.*-alpha.*, e.g. v2.1.0-pre.1. The .vsix
+# reports that whole version, e.g. vscode-ceedling-2.1.0-pre.1.vsix.
+#
+# The notes are the version's CHANGELOG.md section if the release is already prepared, otherwise
+# its [Unreleased] section. The Marketplace job still runs, and needs approval, but only rehearses
+# its credential exchange, so a broken trusted publishing setup shows before the release.
+#
+# Typical sequence:
+#   1. Tag v2.1.0-pre.1 and push it. Iterate with v2.1.0-pre.2, and so on.
+#   2. Tag v2.1.0 (release.yml).
+#
+# Related workflows:
+#   release.yml — a release tag, e.g. v2.1.0, publishes to GitHub and the Marketplace
+#   ci.yml      — runs on every push and pull request, and publishes nothing
+
+name: Prerelease
+
+on:
+  push:
+    tags:
+      - 'v*.*.*-pre.*'
+      - 'v*.*.*-beta.*'
+      - 'v*.*.*-alpha.*'
+
+# A called workflow can't grant itself more than its caller holds. contents: write creates the
+# release; id-token: write lets the Marketplace job rehearse its credential exchange.
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  publish:
+    name: Build and Publish the Prerelease
+    uses: ./.github/workflows/_publish-extension.yml
+    with:
+      prerelease: true
