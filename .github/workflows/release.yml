@@ -1,0 +1,44 @@
+# Release workflow.
+#
+# Builds the extension from a release tag and publishes it twice: as a GitHub release with the
+# .vsix attached, then to the VS Code Marketplace. _publish-extension.yml does the work; this file
+# only chooses a full release.
+#
+# Trigger: a tag v*.*.*, e.g. v2.1.0. The v*.*.* glob also matches a prerelease tag, e.g.
+# v2.1.0-pre.1, so the negative pattern excludes any tag with a hyphen. The `if` guard on the job
+# rejects one again, should the patterns ever change.
+#
+# Before tagging, rename CHANGELOG.md's [Unreleased] section to '# [x.y.z] — <date>' and commit.
+# The release fails without that section. package.json needs no change: the tag sets the version.
+#
+# After the release:
+#   1. Approve the Marketplace job when GitHub asks. The `marketplace` environment requires it.
+#   2. Set package.json's version to the next release's x.y.z-dev, e.g. 2.2.0-dev, and commit.
+#   3. Deploy the release's documentation with `just docs-deploy-latest <version>`.
+# docs/Development.md covers each step.
+#
+# Related workflows:
+#   prerelease.yml — a prerelease tag, e.g. v2.1.0-pre.1, publishes to GitHub only
+#   ci.yml         — runs on every push and pull request, and publishes nothing
+
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+      - '!v*.*.*-*'
+
+# A called workflow can't grant itself more than its caller holds. contents: write creates the
+# release; id-token: write lets the Marketplace job trade GitHub's OIDC token for a credential.
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  publish:
+    name: Build and Publish the Release
+    if: ${{ !contains(github.ref_name, '-') }}
+    uses: ./.github/workflows/_publish-extension.yml
+    with:
+      prerelease: false
