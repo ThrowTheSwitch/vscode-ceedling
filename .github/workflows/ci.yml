@@ -11,6 +11,10 @@ on:
   # Allows a manual run from the Actions tab.
   workflow_dispatch:
 
+# CI only reads the repository. Its token can't push, tag, or release, whatever a step runs.
+permissions:
+  contents: read
+
 jobs:
   build:
     strategy:
