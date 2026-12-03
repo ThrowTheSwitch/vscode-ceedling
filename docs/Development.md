@@ -1,6 +1,6 @@
 # Development
 
-This document is for contributors changing the extension’s own code. It starts with the daily workflow and a pointer to the architecture, which [Architecture.md](Architecture.md) covers in full. Then it covers running and debugging locally, the VS Code tools this work relies on, validation against real Ceedling releases, the manual testing plan, the Docker sidecar, and the documentation site.
+This document is for contributors changing the extension’s own code. It starts with the daily workflow and a pointer to the architecture, which [Architecture.md](Architecture.md) covers in full. Then it covers running and debugging locally, the VS Code tools this work relies on, validation against real Ceedling releases, the manual testing plan, the Docker sidecar, the documentation site, and releases.
 
 ---
 
@@ -12,7 +12,7 @@ The loop is: edit, build, F5, iterate, test, commit.
 
 Source edits happen directly on the host. They happen in your real VS Code window. Docker never touches that window.
 
-The sidecar handles install, build, test, package, and publish. It runs in Docker. See [Section 7](#7-the-sidecar).
+The sidecar handles install, build, test, and package. It runs in Docker. See [Section 7](#7-the-sidecar). Releases publish only through GitHub Actions, as [Section 9](#9-releases) explains.
 
 First time: run `just install`. Then press F5.
 
@@ -328,8 +328,7 @@ There are two modes.
 | `just validate <version> [suite]` | Runs the validation suites against a real Ceedling release, from the host. See [Section 5](#5-validation-against-real-ceedling) |
 | `just validate-matrix [seconds]` | Runs every validation suite and probe on each version in `MATRIX`, from the host. See [Section 5](#5-validation-against-real-ceedling) |
 | `just validate-bullseye <version> <installer>` | Runs the `bullseye` suite against a real Ceedling release, installing Bullseye for the run. Requires `BULLSEYE_LICENSE_KEY`. See [Bullseye](#bullseye) |
-| `just package` | Produces a `.vsix` |
-| `just publish` | Publishes to the Marketplace. Requires `VSCE_PAT` |
+| `just package` | Produces a `.vsix`. Releases publish only through GitHub Actions. See [Section 9](#9-releases) |
 | `just shell` | Opens an interactive container session |
 | `just clean` | Removes build output, the test build, coverage reports, and the built documentation site |
 
@@ -385,7 +384,7 @@ Each deploy then runs `just docs-build`, because mike’s own build isn’t stri
 
 ### Deploying
 
-Each release deploys its documentation by hand, as Ceedling does. Run `just docs-deploy-latest <version>` from the release’s tagged commit, once [the release workflow](../.github/workflows/cd.yml) has published it. A patch release, e.g. 2.1.3, replaces its minor release’s 2.1.0 documentation. A `-pre.<N>` prerelease deploys no documentation.
+Each release deploys its documentation by hand, as Ceedling does. Run `just docs-deploy-latest <version>` from the release’s tagged commit, once [the release workflow](../.github/workflows/release.yml) has published it. See [Section 9](#9-releases). A patch release, e.g. 2.1.3, replaces its minor release’s 2.1.0 documentation. A `-pre.<N>` prerelease deploys no documentation.
 
 A minor release’s documentation can be revised without a new release.
 
@@ -397,6 +396,62 @@ A minor release’s documentation can be revised without a new release.
 
 Changes to the documentation on the integration branch reach the site with the next release.
 
+## 9. Releases
+
+GitHub Actions builds and publishes every release from a pushed tag, as Ceedling’s workflows do. The tag names the version, and the workflows publish nothing without one. Between releases, `package.json` holds the next release’s version with a `-dev` suffix, e.g. `2.2.0-dev`, and the workflow stamps the tag’s version over it. A release tag, e.g. `v2.1.0`, publishes to GitHub and to the VS Code Marketplace. A prerelease tag, e.g. `v2.1.0-pre.1`, publishes to GitHub only, with the `.vsix` attached for testers to install by hand. The Marketplace never receives a prerelease, since it refuses any version with a suffix.
+
+### Making a release
+
+A release starts from the commit on `master` that is to ship.
+
+1. Rename the Changelog’s `# [Unreleased]` section to `# [x.y.z] — <date>`, and commit. The release fails without this section, since it ties the tag to the release prepared for it.
+2. Tag the commit `vx.y.z`, and push the tag. [`release.yml`](../.github/workflows/release.yml) starts.
+3. Approve the Marketplace job when GitHub asks. The `marketplace` environment requires a maintainer’s approval.
+4. Deploy the release’s documentation with `just docs-deploy-latest <version>`. See [Deploying](#deploying).
+5. On `next_version`, the integration branch, set the next release’s version with `npm version <next>-dev --no-git-tag-version` in `just shell`, e.g. `2.2.0-dev`. Commit `package.json` and `package-lock.json`.
+
+### Making a prerelease
+
+A prerelease puts a build in testers’ hands before its release. Tag any commit `vx.y.z-pre.N`, e.g. `v2.1.0-pre.1` on `next_version`, and push the tag. [`prerelease.yml`](../.github/workflows/prerelease.yml) also accepts `-beta.N` and `-alpha.N`. Iterate with `-pre.2` and so on. The Marketplace job still asks for approval, but only rehearses its credential exchange. A broken publishing setup then shows before a release depends on it.
+
+The prerelease’s notes are its version’s Changelog section, if the release is already prepared. Otherwise they are the `[Unreleased]` section. Without either, GitHub generates them.
+
+Testers install the attached `.vsix` with _Extensions: Install from VSIX…_. Two behaviors follow from installing by hand:
+- VS Code pins the prerelease, so it never updates on its own.
+- The Marketplace’s `x.y.z` shows as an update over `x.y.z-pre.N`, since semantic versioning orders a prerelease before its release. A Marketplace patch of an older minor release, e.g. 2.0.2, doesn’t.
+
+### The workflows
+
+[`_publish-extension.yml`](../.github/workflows/_publish-extension.yml) does the work for both kinds of tag. `release.yml` and `prerelease.yml` only call it, with `prerelease` set to `false` or `true`. It runs two jobs.
+
+1. **`build-and-release`** writes the release notes first, so a release missing its Changelog section fails before the build or any publishing. It then installs the package, runs the tests, stamps the version, and packages `vscode-ceedling-<version>.vsix`. It publishes the GitHub release or prerelease with the `.vsix` attached, and uploads the `.vsix` as an artifact.
+2. **`publish-marketplace`** runs in the `marketplace` environment, after approval. For a release, it publishes the artifact’s exact `.vsix`. Then it waits for the Marketplace’s public listing to show the version, since `vsce` can report success for an upload the Marketplace never kept ([vscode-vsce#1354](https://github.com/microsoft/vscode-vsce/issues/1354)). For a prerelease, it only rehearses the credential exchange.
+
+Scripts beside the workflows do the steps that need logic. [`tests/unit/releaseScripts.test.ts`](../tests/unit/releaseScripts.test.ts) runs each one through `bash`, except on Windows.
+
+| Script | Does |
+|---|---|
+| `release_notes.sh <tag> <changelog> <output>` | Chooses and writes the release notes. Exits 2 for a release without its section, and 1 for a prerelease without either section |
+| `extract_changelog.sh <version> <changelog> <output>` | Writes one `# [version]` section, without its heading. Lifted from Ceedling unchanged |
+| `stamp_extension_version.sh <tag> <package.json>` | Stamps the tag’s version into `package.json` and `package-lock.json` with `npm version`, then verifies both |
+| `rehearse_marketplace_exchange.sh <publisher>` | Makes the credential exchange, then discards the credential |
+
+### Marketplace credentials
+
+The Marketplace trusts this repository’s workflow directly, so no token is stored anywhere. The Marketplace calls this _Trusted Publishing_. The Marketplace job asks GitHub for an OIDC token, a signed statement of which repository, workflow, and environment it runs in. The _credential exchange_ trades that token at the Marketplace for a credential that lasts 15 minutes. `vsce publish --oidc` makes the exchange before it uploads.
+
+A Trusted Publishing policy on the `throw-the-switch` publisher allows the exchange. A publisher owner manages it on the publisher’s page at <https://marketplace.visualstudio.com/manage/publishers/throw-the-switch>, the only place it can be changed. Its fields are:
+- **Repository owner:** `ThrowTheSwitch`
+- **Repository:** `vscode-ceedling`
+- **Workflow:** `_publish-extension.yml`. The policy matches the reusable workflow that runs the job, not `release.yml` or `prerelease.yml`, which call it.
+- **Environment:** `marketplace`. A job outside it is refused.
+
+Renaming the workflow file or the environment therefore breaks publishing until the policy changes to match.
+
+The `marketplace` environment, under the repository’s _Settings › Environments_, gates the exchange on GitHub’s side. It requires a maintainer’s approval for each run, and allows only `v*` tags to deploy.
+
+This project keeps no local publishing route. Its former Azure DevOps personal access token, `VSCE_PAT`, has expired, and Trusted Publishing replaces it.
+
 ---
 
 ## See also
@@ -407,4 +462,4 @@ Changes to the documentation on the integration branch reach the site with the n
 - [CHANGELOG.md](../CHANGELOG.md), [ReleaseNotes.md](ReleaseNotes.md), [KnownIssues.md](KnownIssues.md), [BreakingChanges.md](BreakingChanges.md) — release-facing docs.
 - [tests/manual/README.md](../tests/manual/README.md) — the manual test project itself.
 - [sidecar/README.md](../sidecar/README.md) — the sidecar’s own fuller explanation.
-- [.github/workflows/cd.yml](../.github/workflows/cd.yml) — the release process itself.
+- [.github/workflows/](../.github/workflows/) — CI, and the release workflows. See [Section 9](#9-releases).

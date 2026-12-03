@@ -6,6 +6,8 @@ This document is the terse, itemized record of what changed in each release. Its
 
 # [Unreleased]
 
+📖 The extension’s documentation has outgrown its README and the Marketplace listing. It now has its own searchable online docs, [docs.throwtheswitch.org/vscode-ceedling](https://docs.throwtheswitch.org/vscode-ceedling/latest/). Start there to install, configure, and use the extension.
+
 ## ⚠️ Changed
 
 * Requires VS Code 1.88.0 or later, up from 1.74.0. VS Code 1.88.0 finalized the test coverage API that _Run with Coverage_ uses. See [BreakingChanges.md](docs/BreakingChanges.md).
