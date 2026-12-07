@@ -12,7 +12,8 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { extractTestFunctionName } from '../../src/ceedlingOutputParsing';
 import { leafIds, type CeedlingFileNode, type RunReporter } from '../../src/testModel';
-import { churn, type Checks, leftovers, logSummary, main, makeEngine, parseArgs, seeded, stage, token, WS } from './harness';
+import semver from 'semver';
+import { ceedlingVersion, churn, type Checks, leftovers, logSummary, main, makeEngine, parseArgs, seeded, stage, token, WS } from './harness';
 
 // The outcome of every test in tests/manual, by function name.
 const EXPECTED: Record<string, string> = {
@@ -26,16 +27,31 @@ const EXPECTED: Record<string, string> = {
 };
 const expectedOf = (id: string) => EXPECTED[extractTestFunctionName(id)];
 
+// Ceedling before 1.1.0 expands its source file list lazily, and its build threads can expand it
+// partway, so a test now and then links without a source it uses: an undefined reference. Ceedling
+// PR #1126 fixed it in 1.1.0. A run whose build failed so is tolerated, and counted, since the
+// extension reports that failure as it should.
+const linkRaced = (message: string | undefined) =>
+    /Test Linker/.test(message ?? '') && /undefined reference/.test(message ?? '') && semver.lt(ceedlingVersion(), '1.1.0');
+let toleratedRuns = 0;
+
 // Checks one run's reporting. Only `reportable` tests may report, by default the run's own, each
 // once and none after the run returns. A run not cancelled must give each of its own the expected
-// outcome.
+// outcome. A run's problems wait for its end, when one Ceedling's link race tolerates them all.
 function checkedReporter(checks: Checks, label: string, leaves: readonly string[], reportable = leaves) {
     const state = new Map<string, string>();
-    let finished = false;
+    const problems: string[] = [];
+    let finished = false, raced = false;
+    const expect = (holds: boolean, problem: string) => {
+        if (holds) return;
+        if (finished) checks.fail(problem);
+        else problems.push(problem);
+    };
     const result = (kind: string) => (id: string, message?: string) => {
-        checks.expect(reportable.includes(id), `${label}: ${kind} result for ${id}, which the run didn't select`);
-        checks.expect(!finished, `${label}: ${kind} after the run returned (${id})`);
-        checks.expect(state.get(id) === undefined || state.get(id) === 'started', `${label}: second result for ${id}`);
+        expect(reportable.includes(id), `${label}: ${kind} result for ${id}, which the run didn't select`);
+        expect(!finished, `${label}: ${kind} after the run returned (${id})`);
+        expect(state.get(id) === undefined || state.get(id) === 'started', `${label}: second result for ${id}`);
+        raced ||= kind === 'errored' && linkRaced(message);
         state.set(id, kind === 'errored' ? `errored: ${String(message).split('\n').slice(0, 3).join(' | ')}` : kind);
     };
     const reporter: RunReporter = {
@@ -44,11 +60,16 @@ function checkedReporter(checks: Checks, label: string, leaves: readonly string[
         appendOutput() { }, coverage() { },
     };
     const check = (cancelled: boolean) => {
-        finished = true;
         for (const leaf of leaves) {
             const got = state.get(leaf);
-            checks.expect(got !== 'started', `${label}: ${leaf} left without a result`);
-            if (!cancelled) checks.expect(got === expectedOf(leaf), `${label}: ${leaf} expected ${expectedOf(leaf)}, got ${got}`);
+            expect(got !== 'started', `${label}: ${leaf} left without a result`);
+            if (!cancelled) expect(got === expectedOf(leaf), `${label}: ${leaf} expected ${expectedOf(leaf)}, got ${got}`);
+        }
+        finished = true;
+        if (raced) {
+            toleratedRuns++;
+        } else {
+            problems.forEach((problem) => { checks.fail(problem); });
         }
     };
     return { reporter, check };
@@ -139,5 +160,6 @@ main('stress', async (checks) => {
     for (const leftover of await leftovers()) checks.fail(`left behind: ${leftover}`);
     engine.dispose();
     console.log(`${seconds} s, ${maxInFlight} at once, seed ${seed}; operations ${JSON.stringify(counts)}; discoveries started while a build, clean, or clobber was queued or running: ${overlapped}`);
+    if (toleratedRuns > 0) console.log(`tolerated ${toleratedRuns} runs failing on Ceedling ${ceedlingVersion()}'s link race (fixed in 1.1.0)`);
     for (const line of logSummary(logs)) console.log(`  log ${line}`);
 });
