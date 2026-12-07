@@ -3,7 +3,7 @@ import type * as child_process from 'child_process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { CeedlingEngine, fileDiagnosticsId, type LayoutUpgrade } from '../../src/ceedlingEngine';
+import { CeedlingEngine, type DebugExecutable, fileDiagnosticsId, type LayoutUpgrade } from '../../src/ceedlingEngine';
 import { coverageMode } from '../../src/coverageRun';
 import { type EngineFileSystem, nodeFileSystem } from '../../src/engineFileSystem';
 import { CeedlingRunner } from '../../src/ceedlingProcess';
@@ -11,7 +11,7 @@ import { CeedlingLoadError } from '../../src/ceedlingProjectConfig';
 import { DiagnosticsStore } from '../../src/diagnosticsStore';
 import type { Log } from '../../src/log';
 import { type MatchedProblem, sameProblem } from '../../src/problemMatching';
-import { type CeedlingFileNode, type CeedlingProjectNode, leafIds, type RunReporter } from '../../src/testModel';
+import { allIds, type CeedlingFileNode, type CeedlingProjectNode, leafIds, type RunReporter } from '../../src/testModel';
 import { cancellation as token, recordingLog, settingsFrom } from '../support/fakes';
 
 // Drives CeedlingEngine against a simulated Ceedling: an in-memory filesystem, and an exec double
@@ -150,6 +150,11 @@ function diagnostic(file: string, line: number, severity: 'error' | 'warning', m
 }
 
 type ReporterCall = [string, ...unknown[]];
+
+// The executable's path a debug build returns, under Ceedling's test output directory.
+async function debugged(build: Promise<DebugExecutable | undefined>): Promise<string | undefined> {
+    return (await build)?.subpath;
+}
 
 function recordingReporter(): RunReporter & { calls: ReporterCall[], of(kind: string): ReporterCall[] } {
     const calls: ReporterCall[] = [];
@@ -770,7 +775,7 @@ suite('CeedlingEngine with Ceedling 1.2.0', () => {
                 [`${WS}/build/test/out/unit/test_calc/test_calc.out`]: 'ELF',
             },
         } : undefined);
-        assert.strictEqual(await engine.compileForDebug('default', file, recordingReporter(), token()), 'unit/test_calc/test_calc.out');
+        assert.strictEqual(await debugged(engine.compileForDebug('default', file, recordingReporter(), token())), 'unit/test_calc/test_calc.out');
         assert.deepStrictEqual(world.commandsMatching(/^ceedling test:/), [`ceedling test:test/unit/test_calc.c --force-test-rerun ${PROJECT_ARGS}`]);
     });
 
@@ -789,7 +794,7 @@ suite('CeedlingEngine with Ceedling 1.2.0', () => {
             },
         } : undefined);
         const file = projects[0].files.find((f) => f.id === 'test/unit/test_calc.c')!;
-        assert.strictEqual(await engine.compileForDebug('default', file, recordingReporter(), token()), 'test_calc/test_calc.out');
+        assert.strictEqual(await debugged(engine.compileForDebug('default', file, recordingReporter(), token())), 'test_calc/test_calc.out');
     });
 
     test("before Ceedling 1.2.0, a nested test file's executable builds under its bare name", async () => {
@@ -800,13 +805,17 @@ suite('CeedlingEngine with Ceedling 1.2.0', () => {
         world.write(`${WS}/test/unit/test_calc.c`, 'void test_add(void) {}\n');
         const { engine, file } = await discovered(world);
         world.handlers.push((command) => /^ceedling test:/.test(command) ? { writes: world.reportWrite(cppunit({ passed: ['test/unit/test_calc.c::test_add'] })) } : undefined);
-        assert.strictEqual(await engine.compileForDebug('default', file, recordingReporter(), token()), 'test_calc/test_calc.out');
+        assert.strictEqual(await debugged(engine.compileForDebug('default', file, recordingReporter(), token())), 'test_calc/test_calc.out');
     });
 
     // A debug build of test/unit/test_calc.c under `+:test/**`, writing the executables `built`.
     // `misreported` runs it behind a launcher before 1.2.2 that reports 1.2.1 for another build, so
     // its release isn't exact. `namesake` adds test/test_calc.c, which builds as test_calc in 1.2.1.
-    async function debugBuild(world: FakeCeedling, built: string[], options: { logs?: LogCall[], misreported?: boolean, namesake?: boolean, selects?: string } = {}): Promise<string | undefined> {
+    type DebugBuildOptions = { logs?: LogCall[], misreported?: boolean, namesake?: boolean, selects?: string };
+    async function debugBuild(world: FakeCeedling, built: string[], options: DebugBuildOptions = {}): Promise<string | undefined> {
+        return (await debugBuildResult(world, built, options))?.subpath;
+    }
+    async function debugBuildResult(world: FakeCeedling, built: string[], options: DebugBuildOptions = {}): Promise<DebugExecutable | undefined> {
         if (options.misreported) runsAnotherCeedling(world, launching('1.2.1-47d2c5e', '1.2.1-13a540f'));
         const selecting = options.selects === undefined ? '' : `:project:\n  :which_ceedling: ${options.selects}\n`;
         world.resolvedConfig = `${selecting}:paths:\n  :test:\n    - "+:test/**"\n${world.resolvedConfig}`;
@@ -821,13 +830,33 @@ suite('CeedlingEngine with Ceedling 1.2.0', () => {
         } : undefined);
         return engine.compileForDebug('default', projects[0].files.find((f) => f.id === 'test/unit/test_calc.c')!, recordingReporter(), token());
     }
-    const OWN_121 = 'unit/test_calc/test_calc.out', OWN_122 = 'test/unit/test_calc/test_calc.out';
+    const OWN_121 = 'unit/test_calc/test_calc.out', OWN_122 = 'test/unit/test_calc/test_calc.out', OWN_123 = 'test/unit/test_calc/_t_/test_calc.out';
 
     // 1.2.2 names a test by its path from the project root, test root and all.
     test("from Ceedling 1.2.2, a test file's executable is found under its path from the project root", async () => {
         const world = new FakeCeedling();
         world.version = '1.2.2';
         assert.strictEqual(await debugBuild(world, [OWN_122]), OWN_122);
+    });
+
+    // 1.2.3 builds each test in a directory of its own, its name closed by `_t_`.
+    test("from Ceedling 1.2.3, a test file's executable is found in its own directory", async () => {
+        const world = new FakeCeedling();
+        world.version = '1.2.3';
+        assert.strictEqual(await debugBuild(world, [OWN_123]), OWN_123);
+    });
+
+    // As reported in #45: dumpconfig lists the extension, and 1.2.3 adds `_t_`.
+    test("from Ceedling 1.2.3, a test file's executable takes the project's own extension", async () => {
+        const world = new FakeCeedling();
+        world.version = '1.2.3';
+        world.resolvedConfig = `:extension:\n  :executable:\n  - ".elf"\n${world.resolvedConfig}`;
+        assert.strictEqual(await debugBuild(world, ['test/unit/test_calc/_t_/test_calc.elf']), 'test/unit/test_calc/_t_/test_calc.elf');
+    });
+
+    test('with a misreported release, an executable the build wrote in 1.2.3\'s layout is found there', async () => {
+        const world = new FakeCeedling();
+        assert.strictEqual(await debugBuild(world, [OWN_123], { misreported: true }), OWN_123);
     });
 
     // Ceedling escapes a marker-named segment in the build directory alone. The executable takes
@@ -841,7 +870,7 @@ suite('CeedlingEngine with Ceedling 1.2.0', () => {
         world.handlers.push((command) => /^ceedling test:/.test(command)
             ? { writes: { ...world.reportWrite(cppunit({ passed: ['test/_up_.c::test_add'] })), [`${WS}/build/test/out/test/__up_/_up_.out`]: 'ELF' } }
             : undefined);
-        assert.strictEqual(await engine.compileForDebug('default', file, recordingReporter(), token()), 'test/__up_/_up_.out');
+        assert.strictEqual(await debugged(engine.compileForDebug('default', file, recordingReporter(), token())), 'test/__up_/_up_.out');
     });
 
     // A release known exactly says where its build goes, and another layout's path may be another test's.
@@ -902,12 +931,18 @@ suite('CeedlingEngine with Ceedling 1.2.0', () => {
         assert.strictEqual(await debugBuild(world, ['test_calc/test_calc.out'], { misreported: true, namesake: true }), OWN_121);
     });
 
-    test("with no executable anywhere, the path is the release's own, and the miss is logged", async () => {
+    test("with no executable anywhere, the path is the release's own, the miss is logged, and its whole path returned", async () => {
         const world = new FakeCeedling();
         world.version = '1.2.2';
         const logs: LogCall[] = [];
-        assert.strictEqual(await debugBuild(world, [], { logs }), OWN_122);
+        assert.deepStrictEqual(await debugBuildResult(world, [], { logs }), { subpath: OWN_122, absPath: `${WS}/build/test/out/${OWN_122}`, missing: true });
         assert.ok(logs.some((l) => l.level === 'warn' && /no built executable/.test(l.message)));
+    });
+
+    test('with the executable built, nothing is missing', async () => {
+        const world = new FakeCeedling();
+        world.version = '1.2.3';
+        assert.deepStrictEqual(await debugBuildResult(world, [OWN_123]), { subpath: OWN_123, absPath: `${WS}/build/test/out/${OWN_123}`, missing: false });
     });
 });
 
@@ -1026,7 +1061,7 @@ suite('CeedlingEngine runs', () => {
         const { engine, file } = await discovered(world);
         world.handlers.push((command) => /^ceedling test:/.test(command) ? { error: true, stderr: STOPPED } : undefined);
         const reporter = recordingReporter();
-        assert.strictEqual(await engine.compileForDebug('default', file, reporter, token()), undefined);
+        assert.strictEqual(await debugged(engine.compileForDebug('default', file, reporter, token())), undefined);
         assert.match(String(reporter.of('errored')[0][2]), /^EXCEPTION: Ambiguous file reference/);
     });
 
@@ -1230,9 +1265,17 @@ suite('CeedlingEngine.compileForDebug', () => {
             ? { writes: world.reportWrite(cppunit({ failed: [{ name: 'test/test_calc.c::test_add', message: 'nope', line: 1 }] })) }
             : undefined);
         const reporter = recordingReporter();
-        assert.strictEqual(await engine.compileForDebug('default', file, reporter, token()), 'test_calc/test_calc.out');
+        assert.strictEqual(await debugged(engine.compileForDebug('default', file, reporter, token())), 'test_calc/test_calc.out');
         assert.deepStrictEqual(reporter.of('failed').map((c) => c[1]), ['test/test_calc.c::test_add']);
         assert.deepStrictEqual(reporter.of('passed'), []);
+    });
+
+    test('marks the file and each of its tests started before the build', async () => {
+        const world = new FakeCeedling();
+        const { engine, file } = await discovered(world);
+        const reporter = recordingReporter();
+        await engine.compileForDebug('default', file, reporter, token());
+        assert.deepStrictEqual(reporter.of('started').map((c) => c[1]), allIds(file));
     });
 
     test('a failed build errors every id and returns no executable', async () => {
@@ -1240,7 +1283,7 @@ suite('CeedlingEngine.compileForDebug', () => {
         const { engine, file } = await discovered(world);
         world.handlers.push((command) => /^ceedling test:/.test(command) ? { error: true } : undefined);
         const reporter = recordingReporter();
-        assert.strictEqual(await engine.compileForDebug('default', file, reporter, token()), undefined);
+        assert.strictEqual(await debugged(engine.compileForDebug('default', file, reporter, token())), undefined);
         assert.strictEqual(reporter.of('errored').length, 6);
         assert.deepStrictEqual(reporter.of('failed'), []);
     });
@@ -1253,7 +1296,7 @@ suite('CeedlingEngine.compileForDebug', () => {
             ? new Promise<Reply>((resolve) => setImmediate(() => { cancel.fire(); resolve({ error: true }); }))
             : undefined);
         const reporter = recordingReporter();
-        assert.strictEqual(await engine.compileForDebug('default', file, reporter, cancel), undefined);
+        assert.strictEqual(await debugged(engine.compileForDebug('default', file, reporter, cancel)), undefined);
         assert.deepStrictEqual(reporter.of('skipped').map((c) => c[1]), leafIds(file.functions));
         assert.deepStrictEqual(reporter.of('errored'), []);
     });
@@ -1463,6 +1506,44 @@ suite('CeedlingEngine for watchers and editing', () => {
         assert.strictEqual(engine.mayBeTestFile('/elsewhere/test_x.c'), false);
         // A folder name starting with dots is still inside the project.
         assert.strictEqual(engine.mayBeTestFile(`${WS}/..data/test_x.c`), true);
+    });
+
+    // Ceedling collects test files with each of `:extension` ↳ `:source`.
+    test("a new file in a project may be a test file with any of the project's source extensions", async () => {
+        const world = new FakeCeedling();
+        world.resolvedConfig = `:extension:\n  :source:\n  - ".c"\n  - ".cpp"\n${world.resolvedConfig}`;
+        const { engine } = await discovered(world);
+        assert.deepStrictEqual([`${WS}/test/test_a.cpp`, `${WS}/test/test_b.c`, `${WS}/test/test_c.h`].map((f) => engine.mayBeTestFile(f)), [true, true, false]);
+    });
+
+    // Ruby's Dir.glob folds case on Windows, so Ceedling collects `Test_A.CPP` there too.
+    test('on Windows, a new file may be a test file whatever the case of its prefix and extension', async () => {
+        const world = new FakeCeedling();
+        world.write('C:\\ws\\project.yml', ':project: {}\n');
+        world.resolvedConfig = `:extension:\n  :source:\n  - ".cpp"\n${world.resolvedConfig}`;
+        const engine = makeEngine(world, { folder: 'c:\\ws', platform: 'win32' });
+        await engine.discover();
+        assert.deepStrictEqual(['c:\\ws\\test\\Test_A.CPP', 'c:\\ws\\test\\test_b.c'].map((f) => engine.mayBeTestFile(f)), [true, false]);
+    });
+
+    // A file is judged by the project holding it, whatever another project collects.
+    test('a new file may be a test file of any one of the projects', async () => {
+        const world = new FakeCeedling();
+        const settings = { projects: [{ path: 'a', debugLaunchConfig: 'dbg' }, { path: 'b', debugLaunchConfig: 'dbg' }] };
+        for (const dir of ['a', 'b']) {
+            world.directories.add(`${WS}/${dir}`);
+            world.write(`${WS}/${dir}/project.yml`, ':project: {}\n');
+        }
+        const engine = makeEngine(world, { settings });
+        await engine.discover();
+        assert.deepStrictEqual([`${WS}/a/test/test_x.c`, `${WS}/b/test/test_x.c`, `${WS}/c/test/test_x.c`].map((f) => engine.mayBeTestFile(f)), [true, true, false]);
+    });
+
+    test("a new file without any of the project's source extensions is no test file", async () => {
+        const world = new FakeCeedling();
+        world.resolvedConfig = `:extension:\n  :source:\n  - ".cpp"\n${world.resolvedConfig}`;
+        const { engine } = await discovered(world);
+        assert.deepStrictEqual([`${WS}/test/test_a.cpp`, `${WS}/test/test_b.c`].map((f) => engine.mayBeTestFile(f)), [true, false]);
     });
 
     test('rediscovering one file reparses its source without running Ceedling', async () => {
@@ -2279,6 +2360,78 @@ suite('CeedlingEngine coverage', () => {
         await engine.runFunction('default', integration, integration.functions[0], recordingReporter(), token(), mode);
         assert.strictEqual(world.commandsMatching(/^ceedling gcov:test\/integration\/test_calc\.c --force/).length, 1, 'the fallback ran');
         assert.deepStrictEqual(Object.entries(counters).filter(([, f]) => world.files.has(f)).map(([k]) => k), ['root', 'unit', 'unitNested']);
+    });
+
+    // From 1.2.3 a test's own directory ends in `_t_`, so a folder named like the test, holding
+    // other tests, holds none of its counters.
+    test("from Ceedling 1.2.3, a function run's whole-file fallback clears the test's own counters, not those of tests in a folder of its name", async () => {
+        const world = coverageWorld();
+        world.version = '1.2.3';
+        world.testFiles = ['test/test_calc.c', 'test/test_calc/test_more.c'];
+        for (const f of world.testFiles) world.write(`${WS}/${f}`, 'void test_add(void) {}\n');
+        const own = `${WS}/build/gcov/out/test/test_calc/_t_/src/calc.gcda`;
+        const nested = `${WS}/build/gcov/out/test/test_calc/test_more/_t_/src/calc.gcda`;
+        world.handlers.unshift((command) => /--test-case/.test(command)
+            ? { writes: world.reportWrite(cppunit({ passed: ['test/test_calc.c::test_add', 'test/test_calc.c::test_add_more'] }), 'build', 'gcov') }
+            : undefined);
+        const { engine, projects } = await discovered(world);
+        const file = (id: string) => projects[0].files.find((f) => f.id === id)!;
+        const mode = coverageMode('gcov');
+        // A first build spends the request's one counter reset, which would clear the counters below.
+        await engine.runFile('default', file('test/test_calc/test_more.c'), recordingReporter(), token(), mode);
+        world.write(own, '');
+        world.write(nested, '');
+        const calc = file('test/test_calc.c');
+        await engine.runFunction('default', calc, calc.functions[0], recordingReporter(), token(), mode);
+        assert.deepStrictEqual([own, nested].map((f) => world.files.has(f)), [false, true]);
+    });
+
+    // A misreported release may be 1.2.3, so 1.2.2's place for the test, which holds 1.2.3's own
+    // directories of tests in a folder of its name, isn't the test's to clear.
+    test("with a misreported release, a function run's whole-file fallback leaves alone the counters of tests in a folder of its name", async () => {
+        const world = coverageWorld();
+        runsAnotherCeedling(world, launching('1.2.1-47d2c5e', '1.2.1-13a540f'));
+        world.testFiles = ['test/test_calc.c', 'test/test_calc/test_more.c'];
+        for (const f of world.testFiles) world.write(`${WS}/${f}`, 'void test_add(void) {}\n');
+        const own = `${WS}/build/gcov/out/test/test_calc/_t_/src/calc.gcda`;
+        const nested = `${WS}/build/gcov/out/test/test_calc/test_more/_t_/src/calc.gcda`;
+        world.handlers.unshift((command) => /--test-case/.test(command)
+            ? { writes: world.reportWrite(cppunit({ passed: ['test/test_calc.c::test_add', 'test/test_calc.c::test_add_more'] }), 'build', 'gcov') }
+            : undefined);
+        const { engine, projects } = await discovered(world);
+        const file = (id: string) => projects[0].files.find((f) => f.id === id)!;
+        const mode = coverageMode('gcov');
+        // A first build spends the request's one counter reset, which would clear the counters below.
+        await engine.runFile('default', file('test/test_calc/test_more.c'), recordingReporter(), token(), mode);
+        world.write(own, '');
+        world.write(nested, '');
+        const calc = file('test/test_calc.c');
+        await engine.runFunction('default', calc, calc.functions[0], recordingReporter(), token(), mode);
+        assert.deepStrictEqual([own, nested].map((f) => world.files.has(f)), [false, true]);
+    });
+
+    // 1.2.2 names a test by its path, so a test in a folder named like another test builds within
+    // that test's directory. Ceedling 1.2.3 parts them with `_t_`.
+    test("from Ceedling 1.2.2, a function run's whole-file fallback leaves alone the counters of tests in a folder of its name", async () => {
+        const world = coverageWorld();
+        world.version = '1.2.2';
+        world.testFiles = ['test/test_calc.c', 'test/test_calc/test_more.c'];
+        for (const f of world.testFiles) world.write(`${WS}/${f}`, 'void test_add(void) {}\n');
+        const own = `${WS}/build/gcov/out/test/test_calc/src/calc.gcda`;
+        const nested = `${WS}/build/gcov/out/test/test_calc/test_more/src/calc.gcda`;
+        world.handlers.unshift((command) => /--test-case/.test(command)
+            ? { writes: world.reportWrite(cppunit({ passed: ['test/test_calc.c::test_add', 'test/test_calc.c::test_add_more'] }), 'build', 'gcov') }
+            : undefined);
+        const { engine, projects } = await discovered(world);
+        const file = (id: string) => projects[0].files.find((f) => f.id === id)!;
+        const mode = coverageMode('gcov');
+        // A first build spends the request's one counter reset, which would clear the counters below.
+        await engine.runFile('default', file('test/test_calc/test_more.c'), recordingReporter(), token(), mode);
+        world.write(own, '');
+        world.write(nested, '');
+        const calc = file('test/test_calc.c');
+        await engine.runFunction('default', calc, calc.functions[0], recordingReporter(), token(), mode);
+        assert.deepStrictEqual([own, nested].map((f) => world.files.has(f)), [false, true]);
     });
 
     // From 1.2.2 a test's counters sit under its path from the project root, test root included.

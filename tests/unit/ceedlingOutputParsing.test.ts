@@ -100,7 +100,7 @@ suite('parseCeedlingVersions', () => {
 
 suite('buildFileLabelRegex / buildTestLabelRegex', () => {
     test('buildFileLabelRegex captures the file name past a configured prefix', () => {
-        const regex = buildFileLabelRegex('test_');
+        const regex = buildFileLabelRegex('test_', ['.c']);
         const match = regex.exec('test/test_calculator.c');
         assert.ok(match);
         assert.strictEqual(match[1], 'calculator');
@@ -108,18 +108,28 @@ suite('buildFileLabelRegex / buildTestLabelRegex', () => {
 
     // Ceedling's :test_file_prefix is a literal string, as discovery's filter reads it.
     test('buildFileLabelRegex reads the prefix literally', () => {
-        assert.strictEqual(buildFileLabelRegex('t.st_').exec('test/test_calc.c'), null);
-        assert.strictEqual(buildFileLabelRegex('t+_').exec('test/t+_calc.c')?.[1], 'calc');
+        assert.strictEqual(buildFileLabelRegex('t.st_', ['.c']).exec('test/test_calc.c'), null);
+        assert.strictEqual(buildFileLabelRegex('t+_', ['.c']).exec('test/t+_calc.c')?.[1], 'calc');
+    });
+
+    // Ceedling collects test files with each of `:extension` ↳ `:source`, read literally.
+    test("buildFileLabelRegex drops any of the project's source extensions, and only those", () => {
+        const regex = buildFileLabelRegex('test_', ['.c', '.cpp']);
+        assert.deepStrictEqual(['test/test_a.c', 'test/test_b.cpp', 'test/test_c.cxx', 'test/test_dxc'].map((f) => regex.exec(f)?.[1]), ['a', 'b', undefined, undefined]);
+        assert.strictEqual(buildFileLabelRegex('test_', ['.c+']).exec('test/test_e.c+')?.[1], 'e');
+        assert.strictEqual(buildFileLabelRegex('test_', []).exec('test/test_f.c'), null);
+        // A label is only shown, so it ignores case, as Windows does.
+        assert.strictEqual(buildFileLabelRegex('test_', ['.c']).exec('test/TEST_G.C')?.[1], 'G');
     });
 
     test('buildFileLabelRegex labels a file at the project root and one under backslashes', () => {
-        const regex = buildFileLabelRegex('test_');
+        const regex = buildFileLabelRegex('test_', ['.c']);
         assert.strictEqual(regex.exec('test_root.c')?.[1], 'root');
         assert.strictEqual(regex.exec('test\\unit\\test_win.c')?.[1], 'win');
     });
 
-    test('buildFileLabelRegex takes only a literal .c extension, and a prefix starting the name', () => {
-        const regex = buildFileLabelRegex('test_');
+    test('buildFileLabelRegex takes a source extension only literally, and a prefix starting the name', () => {
+        const regex = buildFileLabelRegex('test_', ['.c']);
         assert.strictEqual(regex.exec('test/test_calcxc'), null);
         assert.strictEqual(regex.exec('test/my_test_calc.c'), null);
     });

@@ -13,7 +13,29 @@ export function settingsChangeEffects(affects: (setting: string) => boolean, pro
 
 export type SourceEvent = 'changed' | 'created' | 'deleted';
 
-// A C source event in a project directory. A change reparses that file, if it is a discovered
+// What each project directory's source watcher matches: every source extension its projects give,
+// since Ceedling collects test files as `<prefix>*<extension>` for each. A glob can't spell an
+// extension holding its own syntax or a separator, and no project's test files use one, so it is
+// left out. A directory with no extension left goes unwatched. Each watch's key names its
+// directory and glob, so a changed extension replaces its watcher.
+export function sourceWatches(projects: Iterable<{ directory: string, extensions: readonly string[] }>): Map<string, { directory: string, glob: string }> {
+    const byDirectory = new Map<string, Set<string>>();
+    for (const { directory, extensions } of projects) {
+        const usable = extensions.filter((extension) => extension !== '' && !/[*?[\]{},\\/]/.test(extension));
+        byDirectory.set(directory, new Set([...byDirectory.get(directory) ?? [], ...usable]));
+    }
+    const watches = new Map<string, { directory: string, glob: string }>();
+    for (const [directory, extensions] of byDirectory) {
+        const sorted = [...extensions].sort();
+        if (sorted.length > 0) {
+            const glob = sorted.length === 1 ? `**/*${sorted[0]}` : `**/*{${sorted.join(',')}}`;
+            watches.set(JSON.stringify([directory, glob]), { directory, glob });
+        }
+    }
+    return watches;
+}
+
+// A source event in a project directory. A change reparses that file, if it is a discovered
 // test file. A test file appearing or disappearing rediscovers, since only `ceedling files:test`
 // knows the full list.
 export function sourceEventEffect(event: SourceEvent, file: { isTestFile: () => boolean, mayBeTestFile: () => boolean }): 'reparse' | 'rediscover' | 'none' {

@@ -13,9 +13,9 @@ This document lists the problems currently known, grouped by the Ceedling versio
 
 ---
 
-## Upgrading to Ceedling 1.2.2
+## Changing Ceedling releases
 
-1. A project built by an earlier Ceedling keeps that build’s output until `ceedling clobber`, since Ceedling 1.2.2 builds each test elsewhere. gcov’s coverage reports still read the old counters, so with `ceedlingExplorer.coverageResetsCounters` off, gcov coverage counts them too. After an upgrade from 1.2.0 or 1.2.1, the first build warns, and the extension offers to clobber the project. An upgrade from an earlier release brings no warning, nor does a build whose verbosity hides Ceedling’s warnings. Clobber once by hand, with the _Testing_ view’s Clobber button.
+1. The extension offers to clobber a project only when Ceedling’s first build after a change of release warns that it found an earlier build layout. A release before 1.2.0 never warns, nor does a build whose verbosity hides Ceedling’s warnings. Clobber by hand after any upgrade or downgrade, as for any Ceedling project, with the _Testing_ view’s Clobber button.
 
 ## Ceedling 1.2.0 and 1.2.1
 

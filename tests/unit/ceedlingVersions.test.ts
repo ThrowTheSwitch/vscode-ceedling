@@ -32,7 +32,7 @@ suite('Ceedling releases', () => {
 
     test('each capability holds from its first release, and not in the release before', () => {
         assert.strictEqual(firstRelease('pathQualifiedCoverageTasks'), '1.2.1');
-        const previous: Record<string, string> = { '1.2.0': '1.1.10', '1.2.1': '1.2.0', '1.2.2': '1.2.1' };
+        const previous: Record<string, string> = { '1.2.0': '1.1.10', '1.2.1': '1.2.0', '1.2.2': '1.2.1', '1.2.3': '1.2.2' };
         const known = (feature: string, first: string) => assert.ok(first in previous, `${feature} from ${first}, a release this test doesn't know`);
         for (const feature of Object.keys(capabilitiesOf('1.0.0')) as CeedlingFeature[]) {
             const first = firstRelease(feature);
@@ -66,6 +66,11 @@ suite('Ceedling releases', () => {
         assert.deepStrictEqual(applicationRelease({ launcher: '1.1.10', application: '1.1.10' }), { release: '1.1.10', exactRelease: false });
     });
 
+    // Only a whole hexadecimal suffix is a commit. `-beta` merely starts like one.
+    test('before Ceedling 1.2.2, a suffix that is no commit shows no build', () => {
+        assert.deepStrictEqual(applicationRelease({ launcher: '1.1.10-beta', application: '1.1.10-beta' }), { release: '1.1.10', exactRelease: false });
+    });
+
     test("from Ceedling 1.2.2, a launcher reports another installation's own release exactly", () => {
         assert.deepStrictEqual(applicationRelease({ launcher: '1.2.2-0a1b2c3', application: '1.2.0-13a540f' }), { release: '1.2.0', exactRelease: true });
         assert.deepStrictEqual(applicationRelease({ launcher: '1.2.2', application: '1.2.1' }), { release: '1.2.1', exactRelease: true });
@@ -84,7 +89,7 @@ suite('Ceedling releases', () => {
 suite('capabilitiesOf', () => {
     const none = {
         dumpconfigStdout: false, forceTestRerun: false, pathQualifiedTestTasks: false, pathQualifiedCoverageTasks: false, ceedlingYml: false, nestedTestBuilds: false,
-        readOnlyDiscovery: false, projectPathTestNames: false,
+        readOnlyDiscovery: false, projectPathTestNames: false, ownTestRoots: false,
     };
 
     test('Ceedling before 1.2.0 has none of the 1.2.0 features', () => {
@@ -105,13 +110,19 @@ suite('capabilitiesOf', () => {
 
     test("Ceedling 1.2.1, build suffix included, also takes paths in coverage tasks and discovers without writing, but has none of 1.2.2's", () => {
         for (const version of ['1.2.1', '1.2.1-0a1b2c3']) {
-            assert.deepStrictEqual(capabilitiesOf(version), { ...v121, projectPathTestNames: false });
+            assert.deepStrictEqual(capabilitiesOf(version), { ...v121, projectPathTestNames: false, ownTestRoots: false });
         }
     });
 
-    test('Ceedling 1.2.2 and later, build suffix included, also name each test by its path from the project root', () => {
-        for (const version of ['1.2.2', '1.2.2-0a1b2c3', '1.2.2.dev', '1.3.1']) {
-            assert.deepStrictEqual(capabilitiesOf(version), { ...v121, projectPathTestNames: true });
+    test("Ceedling 1.2.2, build suffix included, also names each test by its path from the project root, but has none of 1.2.3's", () => {
+        for (const version of ['1.2.2', '1.2.2-0a1b2c3', '1.2.2.dev']) {
+            assert.deepStrictEqual(capabilitiesOf(version), { ...v121, projectPathTestNames: true, ownTestRoots: false });
+        }
+    });
+
+    test("Ceedling 1.2.3 and later, build suffix included, also build each test in directories of its own", () => {
+        for (const version of ['1.2.3', '1.2.3-066b01c', '1.3.1']) {
+            assert.deepStrictEqual(capabilitiesOf(version), { ...v121, projectPathTestNames: true, ownTestRoots: true });
         }
     });
 });

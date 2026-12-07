@@ -22,7 +22,7 @@ export async function testFileNodes(
 ): Promise<CeedlingFileNode[]> {
     const options = { testPrefix: project.state.testPrefix, useParamTests: project.state.useParamTests };
     const testLabel = labels.prettyTests ? labelRegex(io, () => buildTestLabelRegex(project.state.testPrefix)) : undefined;
-    const fileLabel = labels.prettyFiles ? labelRegex(io, () => buildFileLabelRegex(project.state.testFilePrefix)) : undefined;
+    const fileLabel = labels.prettyFiles ? labelRegex(io, () => buildFileLabelRegex(project.state.testFilePrefix, project.state.sourceExtensions)) : undefined;
     // `||`, not `??`: an empty capture, such as a file named only by its prefix, keeps the full text.
     // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- see above
     const label = (regex: RegExp | undefined, text: string) => regex?.exec(text)?.[1] || text;

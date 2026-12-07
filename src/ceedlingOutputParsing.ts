@@ -35,11 +35,13 @@ export function parseCeedlingVersions(stdout: string): ReportedCeedling | undefi
 }
 
 // Captures a test file's pretty label: its name after the configured prefix, without directory or
-// `.c` extension. The prefix must begin the file's name, after either path separator. It is
-// literal, as Ceedling's :test_file_prefix is.
-export function buildFileLabelRegex(filePrefix: string): RegExp {
-    const literal = filePrefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    return new RegExp(`(?:^|[\\\\/])${literal}(.*)\\.c$`, 'i');
+// any of the project's source extensions, which Ceedling collects test files with. The prefix must
+// begin the file's name, after either path separator. Prefix and extensions are literal, as
+// Ceedling reads them. With no extension, nothing matches.
+export function buildFileLabelRegex(filePrefix: string, sourceExtensions: readonly string[]): RegExp {
+    const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const extensions = sourceExtensions.length === 0 ? '(?!)' : `(?:${sourceExtensions.map(literal).join('|')})`;
+    return new RegExp(`(?:^|[\\\\/])${literal(filePrefix)}(.*)${extensions}$`, 'i');
 }
 
 // Captures a test function's pretty label: its name after the configured prefix (a regex
@@ -96,8 +98,8 @@ export function extractCeedlingException(output: string): string | undefined {
 }
 
 // Whether a build's output carries Ceedling's warning that its dependency cache comes from an
-// earlier build layout, as on the first build after upgrading to 1.2.2 from 1.2.0 or 1.2.1. The
-// old layout's output stays until a clobber. The warning's key words, all on one line in any case,
+// earlier build layout, as on the first build of 1.2.2 or 1.2.3 after 1.2.0 or later. The old
+// layout's output stays until a clobber. The warning's key words, all on one line in any case,
 // identify it, so a reworded or decorated warning, or one naming another cache, still counts.
 const LAYOUT_UPGRADE_WORDS = [/dependency cache/i, /\bearlier\b/i, /build layout/i, /\bclobber\b/i];
 

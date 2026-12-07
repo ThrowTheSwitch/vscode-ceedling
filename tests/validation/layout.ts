@@ -27,7 +27,7 @@ main('layout', async (checks) => {
         // Each test_calc.out goes, so the one left is this build's own.
         removeExecutables(`${WS}/project/build`, 'test_calc.out');
         // eslint-disable-next-line no-await-in-loop -- one build at a time
-        const executable = await engine.compileForDebug('project', file(id), recordingReporter(), token());
+        const executable = (await engine.compileForDebug('project', file(id), recordingReporter(), token()))?.subpath;
         const built = builtExecutable(`${WS}/project/build`, 'test_calc.out');
         console.log(`debug ${id}: ${executable}; built ${built ?? 'nothing'}`);
         checks.expect(executable === built, `debug ${id}: the engine returned ${executable}, but Ceedling built ${built ?? 'nothing'}`);

@@ -44,7 +44,7 @@ The extension brings your Ceedling tests into VS Code’s own testing tools.
 
 # Requirements
 
-The extension needs VS Code 1.88.0 or later and Ceedling 1.0.0 or later. Ceedling 1.0.0 through 1.2.2 are supported. [Getting Started][getting-started] lists what code coverage and debugging need too.
+The extension needs VS Code 1.88.0 or later and Ceedling 1.0.0 or later. Ceedling 1.0.0 through 1.2.3 are supported. [Getting Started][getting-started] lists what code coverage and debugging need too.
 
 # Quick start
 

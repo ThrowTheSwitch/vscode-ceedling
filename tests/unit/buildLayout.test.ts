@@ -1,20 +1,20 @@
 import * as assert from 'assert';
 import path from 'path';
-import { chooseExecutable, coberturaReportPaths, cppunitReportPaths, ownOrUnclaimed, testBuildLayout, testBuildName, testExecutableName } from '../../src/buildLayout';
+import { chooseExecutable, coberturaReportPaths, cppunitReportPaths, ownOrUnclaimed, testBuildLayout, type TestBuildLayout, testBuildName, testExecutableName } from '../../src/buildLayout';
 import type { LoadedProject } from '../../src/ceedlingProjectConfig';
 import type { CeedlingFileNode } from '../../src/testModel';
 import { capabilitiesOf } from '../../src/ceedlingVersions';
 
 suite('testBuildLayout', () => {
     test('each release builds its tests in the layout it introduced, or the one before', () => {
-        assert.deepStrictEqual(['1.1.10', '1.2.0', '1.2.1', '1.2.2'].map((v) => testBuildLayout(capabilitiesOf(v))), ['flat', 'testRoot', 'testRoot', 'projectPath']);
+        assert.deepStrictEqual(['1.1.10', '1.2.0', '1.2.1', '1.2.2', '1.2.3'].map((v) => testBuildLayout(capabilitiesOf(v))), ['flat', 'testRoot', 'testRoot', 'projectPath', 'ownRoot']);
     });
 });
 
 // Ceedling names a test's build for its file's directory within the longest test path holding it:
 // PathMirror.relative_subdir in 1.2.0 and 1.2.1, over :paths: :test: stripped of decorators and globs.
 suite('testBuildName', () => {
-    const named = (id: string, layout: 'flat' | 'testRoot' | 'projectPath', testPaths: string[] = ['+:test/**']) =>
+    const named = (id: string, layout: TestBuildLayout, testPaths: string[] = ['+:test/**']) =>
         testBuildName(id, layout, { testPaths, projectDir: '/ws', platform: 'linux' });
     const nested = (id: string, paths: string[]) => named(id, 'testRoot', paths);
     const fromRoot = (id: string) => named(id, 'projectPath');
@@ -41,12 +41,32 @@ suite('testBuildName', () => {
         assert.strictEqual(nested('test/unit/test_calc.c', ['test/unit/']), 'test_calc');
         assert.strictEqual(nested('test/unit/test_calc.c', ['  +: test  ']), 'unit/test_calc');
         assert.strictEqual(nested('test/support/x/test_calc.c', ['+:test/**', '-:test/support']), 'x/test_calc');
+        assert.strictEqual(nested('test/unit/x/test_calc.c', ['test/unit/']), 'x/test_calc');
+        assert.strictEqual(nested('test/unit/test_calc.c', ['test/u*']), 'unit/test_calc');
+    });
+
+    // Only a leading `+:` or `-:` decorates a path. Elsewhere it is part of a folder's name.
+    test("a test path's `+:` or `-:` past its start stays in its root", () => {
+        assert.strictEqual(nested('test/a-:b/unit/test_calc.c', ['test/a-:b']), 'unit/test_calc');
+    });
+
+    test('a file keeps only its last extension in its name, as it does in the newer layouts', () => {
+        assert.strictEqual(nested('test/unit/test.calc.c', ['+:test/**']), 'unit/test.calc');
+        assert.strictEqual(named('test/unit/test.calc.c', 'flat'), 'test.calc');
     });
 
     test('a file under no usable test path builds under its bare name', () => {
         assert.strictEqual(nested('other/unit/test_calc.c', ['+:test/**']), 'test_calc');
         assert.strictEqual(nested('test/unit/test_calc.c', ['**/unit']), 'test_calc');
         assert.strictEqual(nested('test_calc.c', ['+:test/**']), 'test_calc');
+    });
+
+    // A glob in a test path's first segment leaves it no root, even beside a folder named like the
+    // glob, or a file whose path is absolute.
+    test('a test path led by a glob places no file, wherever the file lies', () => {
+        assert.strictEqual(nested('/unit/test_calc.c', ['**/unit']), 'test_calc');
+        assert.strictEqual(nested('**/unit/x/test_calc.c', ['**/unit']), 'test_calc');
+        assert.strictEqual(nested('te/x/test_calc.c', ['te*']), 'test_calc');
     });
 
     // Ceedling cuts `/*` to the root directory `/`, which then holds nothing, as `//` starts no path.
@@ -72,6 +92,7 @@ suite('testBuildName', () => {
         assert.strictEqual(fromRoot('test/../other/test_x.c'), 'other/test_x');
         assert.strictEqual(fromRoot('test/unit/test.calc.c'), 'test/unit/test.calc');
         assert.strictEqual(fromRoot('test/Unit/Test_Calc.C'), 'test/Unit/Test_Calc');
+        assert.strictEqual(fromRoot('test/unit/test_calc.cpp'), 'test/unit/test_calc');
         assert.strictEqual(fromRoot('/ws/test/test_x.c'), 'test/test_x');
     });
 
@@ -106,6 +127,51 @@ suite('testBuildName', () => {
         assert.strictEqual(testBuildName('C:\\WS\\test\\test_x.c', 'projectPath', { testPaths: [], projectDir: 'c:\\ws', platform: 'win32' }), 'test/test_x');
         assert.strictEqual(windows('\\\\_up_\\share\\test_x.c'), '_unc_/__up_/share/test_x');
     });
+
+    // 1.2.2 escapes only its own markers. Folders named like 1.2.3's stay as they are.
+    test('in 1.2.2, a folder named like a later marker keeps its name', () => {
+        assert.strictEqual(fromRoot('test/_t_/test_x.c'), 'test/_t_/test_x');
+        assert.strictEqual(fromRoot('test/_lib_DEADBEEF/test_x.c'), 'test/_lib_DEADBEEF/test_x');
+    });
+
+    // From 1.2.3, Ceedling's TestBuildLayout closes each test's name with `_t_` in every
+    // directory of the test's own, e.g. build/test/out/test/unit/test_calc/_t_/.
+    const ownRoot = (id: string) => named(id, 'ownRoot');
+
+    test("from 1.2.3, a test builds in its own directory, its path from the project root closed by `_t_`", () => {
+        assert.strictEqual(ownRoot('test/unit/test_calc.c'), 'test/unit/test_calc/_t_');
+        assert.strictEqual(ownRoot('test_calc.c'), 'test_calc/_t_');
+        assert.strictEqual(ownRoot('../tests/test_x.c'), '_up_/tests/test_x/_t_');
+        assert.strictEqual(named('test/unit/test_calc.cpp', 'ownRoot', ['+:test/unit/**']), 'test/unit/test_calc/_t_');
+    });
+
+    // As Ceedling 1.2.3 built them: a folder named like `_t_`, in any case, or like a shortened
+    // root's marker, `_<name>_<8 hex digits>`, gains a leading `_`, as 1.2.2's markers still do.
+    test('from 1.2.3, a folder named like `_t_` or a root marker gains a leading underscore too', () => {
+        assert.strictEqual(ownRoot('test/_t_/test_odd.c'), 'test/__t_/test_odd/_t_');
+        assert.strictEqual(ownRoot('test/_T_/test_x.c'), 'test/__T_/test_x/_t_');
+        assert.strictEqual(ownRoot('test/__t_/test_x.c'), 'test/___t_/test_x/_t_');
+        assert.strictEqual(ownRoot('test/_t_.c'), 'test/__t_/_t_');
+        assert.strictEqual(ownRoot('test/_lib_DEADBEEF/test_x.c'), 'test/__lib_DEADBEEF/test_x/_t_');
+        assert.strictEqual(ownRoot('test/__1234abcd/test_x.c'), 'test/___1234abcd/test_x/_t_');
+        assert.strictEqual(ownRoot('test/_up_/test_x.c'), 'test/__up_/test_x/_t_');
+    });
+
+    test('from 1.2.3, a folder only resembling a marker keeps its name', () => {
+        assert.strictEqual(ownRoot('test/_lib_1234abc/test_x.c'), 'test/_lib_1234abc/test_x/_t_');
+        assert.strictEqual(ownRoot('test/x_lib_1234abcd/test_x.c'), 'test/x_lib_1234abcd/test_x/_t_');
+        assert.strictEqual(ownRoot('test/_lib_1234abcde/test_x.c'), 'test/_lib_1234abcde/test_x/_t_');
+        assert.strictEqual(ownRoot('test/_lib_1234abcg/test_x.c'), 'test/_lib_1234abcg/test_x/_t_');
+        assert.strictEqual(ownRoot('test/_t/test_x.c'), 'test/_t/test_x/_t_');
+        assert.strictEqual(ownRoot('test/t_/test_x.c'), 'test/t_/test_x/_t_');
+    });
+
+    test('from 1.2.3 on Windows, another drive and a share escape their folders likewise', () => {
+        const windows = (id: string) => testBuildName(id, 'ownRoot', { testPaths: [], projectDir: 'C:\\ws', platform: 'win32' });
+        assert.strictEqual(windows('test\\unit\\test_calc.c'), 'test/unit/test_calc/_t_');
+        assert.strictEqual(windows('D:\\sdk\\_t_\\test_x.c'), '_abs_/D/sdk/__t_/test_x/_t_');
+        assert.strictEqual(windows('\\\\server\\_x_0123ABCD\\test_x.c'), '_unc_/server/__x_0123ABCD/test_x/_t_');
+    });
 });
 
 suite('testExecutableName', () => {
@@ -113,6 +179,13 @@ suite('testExecutableName', () => {
         assert.strictEqual(testExecutableName('test/unit/test_calc.c', '.out'), 'test_calc.out');
         assert.strictEqual(testExecutableName('test\\unit\\test_calc.c', '.exe'), 'test_calc.exe');
         assert.strictEqual(testExecutableName('test/test.calc.c', '.out'), 'test.calc.out');
+        assert.strictEqual(testExecutableName('test/unit/test_calc.cpp', '.elf'), 'test_calc.elf');
+    });
+
+    // Ceedling names it with Rake's String#ext, which adds a missing leading dot.
+    test('an extension without its dot gains one, and an empty one leaves the bare name', () => {
+        assert.strictEqual(testExecutableName('test/test_calc.c', 'elf'), 'test_calc.elf');
+        assert.strictEqual(testExecutableName('test/test_calc.c', ''), 'test_calc');
     });
 
     // Only the build directory escapes a marker. Ruby's File.extname leaves a dotfile whole.
@@ -128,10 +201,23 @@ suite('chooseExecutable', () => {
         assert.deepStrictEqual(chooseExecutable([undefined, 5], [undefined, 6]), { chosen: 1, found: true });
     });
 
+    // A clean build may delete the release's own executable and link it elsewhere.
+    test('a candidate the build deleted was not written', () => {
+        assert.deepStrictEqual(chooseExecutable([5, 7], [undefined, 7]), { chosen: 1, found: true });
+    });
+
     // A delta build may relink nothing.
     test('with nothing written, the newest that exists wins, else the release\'s own', () => {
         assert.deepStrictEqual(chooseExecutable([3, 7], [3, 7]), { chosen: 1, found: true });
+        assert.deepStrictEqual(chooseExecutable([7, 3], [7, 3]), { chosen: 0, found: true });
+        assert.deepStrictEqual(chooseExecutable([3, 7, 5], [3, 7, 5]), { chosen: 1, found: true });
         assert.deepStrictEqual(chooseExecutable([undefined, undefined], [undefined, undefined]), { chosen: 0, found: false });
+    });
+
+    // An archive or a reproducible build may date a file at the epoch, 0.
+    test('of equally new candidates the earlier wins, and a file dated 0 still exists', () => {
+        assert.deepStrictEqual(chooseExecutable([5, 5], [5, 5]), { chosen: 0, found: true });
+        assert.deepStrictEqual(chooseExecutable([0], [0]), { chosen: 0, found: true });
     });
 });
 
@@ -145,8 +231,15 @@ suite('ownOrUnclaimed', () => {
 
     test("otherwise every layout's place counts, own first, but none another file claims", () => {
         const namesake = (f: CeedlingFileNode, layout = 'testRoot') => layout === 'flat' ? 'flat:shared' : place(f, layout);
-        assert.deepStrictEqual(ownOrUnclaimed(file('test/a.c'), [file('test/a.c')], place, false), ['testRoot:a.c', 'projectPath:a.c', 'flat:a.c']);
-        assert.deepStrictEqual(ownOrUnclaimed(file('test/a.c'), [file('test/a.c'), file('test/b.c')], namesake, false), ['testRoot:a.c', 'projectPath:a.c']);
+        assert.deepStrictEqual(ownOrUnclaimed(file('test/a.c'), [file('test/a.c')], place, false), ['testRoot:a.c', 'ownRoot:a.c', 'projectPath:a.c', 'flat:a.c']);
+        assert.deepStrictEqual(ownOrUnclaimed(file('test/a.c'), [file('test/a.c'), file('test/b.c')], namesake, false), ['testRoot:a.c', 'ownRoot:a.c', 'projectPath:a.c']);
+    });
+
+    // Windows folds case, so a place differing only in case is the same place.
+    test('places compare by their key, e.g. folded on Windows', () => {
+        const shouting = (f: CeedlingFileNode, layout = 'testRoot') => layout === 'projectPath' ? (f.id === 'test/b.c' ? 'TEST/A' : 'test/a') : `${layout}:${f.id}`;
+        assert.deepStrictEqual(ownOrUnclaimed(file('test/a.c'), [file('test/a.c'), file('test/b.c')], shouting, false, (p) => p.toLowerCase()), ['testRoot:test/a.c', 'ownRoot:test/a.c', 'flat:test/a.c']);
+        assert.deepStrictEqual(ownOrUnclaimed(file('test/a.c'), [file('test/a.c'), file('test/b.c')], shouting, false), ['testRoot:test/a.c', 'ownRoot:test/a.c', 'test/a', 'flat:test/a.c']);
     });
 });
 

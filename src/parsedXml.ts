@@ -43,3 +43,19 @@ export function stringSetting(value: unknown, fallback: string, ...keys: string[
     const found = field(value, ...keys);
     return typeof found === 'string' ? found : fallback;
 }
+
+// Every text of a setting that may be text or a list, as Ceedling reads a file type's extensions,
+// or `fallback` where the setting is neither. Anything else in a list is ignored.
+export function stringsSetting(value: unknown, fallback: readonly string[], ...keys: string[]): string[] {
+    const found = field(value, ...keys);
+    return typeof found === 'string' ? [found] : Array.isArray(found) ? stringList(found) : [...fallback];
+}
+
+// The first of a setting that may be text or a list, as Ceedling takes a file type's extension
+// for a file it names, or `fallback` where the first is no text. Empty text is text, an
+// executable with no extension.
+export function firstStringSetting(value: unknown, fallback: string, ...keys: string[]): string {
+    const found = field(value, ...keys);
+    const first: unknown = Array.isArray(found) ? found[0] : found;
+    return typeof first === 'string' ? first : fallback;
+}

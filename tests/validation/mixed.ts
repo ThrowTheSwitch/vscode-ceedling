@@ -23,7 +23,8 @@ import {
 const WAYS = ['project file', 'mixin', 'WHICH_CEEDLING', 'vendor/ceedling'] as const;
 type Way = typeof WAYS[number];
 const MIXIN = `${WS}/mixins/which.yml`;
-// Flat before 1.2.0, below its test root from 1.2.0, and below the project root from 1.2.2.
+// Flat before 1.2.0, below its test root from 1.2.0, below the project root from 1.2.2, and in a
+// `_t_` directory of its own there from 1.2.3.
 const NESTED = 'test/unit/test_nested.c';
 
 // A fresh copy of the latency workspace, whose slow test holds a full build open for the lock
@@ -123,7 +124,7 @@ main('mixed', async (checks) => {
 
                 removeExecutables(`${WS}/project/build`, 'test_nested.out');
                 // eslint-disable-next-line no-await-in-loop -- as above
-                const executable = await engine.compileForDebug('project', fileOf(project, NESTED), recordingReporter(), token());
+                const executable = (await engine.compileForDebug('project', fileOf(project, NESTED), recordingReporter(), token()))?.subpath;
                 const built = builtExecutable(`${WS}/project/build`, 'test_nested.out');
                 checks.expect(executable === built, `${label}: debug returned ${executable}, but Ceedling built ${built ?? 'nothing'}`);
                 const warned = made.logs.some((l) => l.level === 'warn' && l.message.includes('from another installation'));

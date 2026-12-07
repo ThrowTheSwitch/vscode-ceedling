@@ -1,0 +1,178 @@
+---
+:project:
+  :name: Capture
+  :use_mocks: false
+  :use_test_preprocessor: :none
+  :use_backtrace: :none
+  :build_root: build
+  :test_file_prefix: test_
+  :default_tasks:
+  - test:all
+  :use_exceptions: false
+  :use_partials: false
+  :compile_threads: 1
+  :test_threads: 1
+  :release_build: false
+  :win_path_limit: :classic
+:plugins:
+  :enabled:
+  - report_tests_log_factory
+  :load_paths:
+  - "/var/lib/gems/3.3.0/gems/ceedling-1.2.3/plugins"
+  :display_raw_test_results: true
+  :report_tests_log_factory_path: "/var/lib/gems/3.3.0/gems/ceedling-1.2.3/plugins/report_tests_log_factory"
+  :test_build_contexts: []
+:paths:
+  :test:
+  - "+:test/**"
+  :source: []
+  :include: []
+  :support: []
+  :libraries: []
+  :test_toolchain_include: []
+  :release_toolchain_include: []
+:unity:
+  :use_param_tests: true
+  :vendor_path: "/var/lib/gems/3.3.0/gems/ceedling-1.2.3/vendor"
+  :defines:
+  - UNITY_SUPPORT_TEST_CASES
+  - UNITY_SUPPORT_VARIADIC_MACROS
+  :shuffle_tests: false
+:history:
+  :config:
+  - :type: :file
+    :path: "./project.yml"
+    :mechanism: :project
+  - :type: :file
+    :path: "/mixins/report-tests-log-factory.yml"
+    :mechanism: :cmdline
+    :source: "--mixin"
+    :value: "/mixins/report-tests-log-factory.yml"
+  - :type: :file
+    :path: "/project/extra.yml"
+    :mechanism: :cmdline
+    :source: "--mixin"
+    :value: "/project/extra.yml"
+:report_tests_log_factory:
+  :reports:
+  - cppunit
+:extension:
+  :executable:
+  - ".elf"
+  :header:
+  - ".h"
+  :source:
+  - ".c"
+  :assembly:
+  - ".s"
+  :object:
+  - ".o"
+  :libraries:
+  - ".a"
+  - ".so"
+  :map:
+  - ".map"
+  :list:
+  - ".lst"
+  :testpass:
+  - ".pass"
+  :testfail:
+  - ".fail"
+  :dependencies:
+  - ".d"
+:cmock:
+  :vendor_path: "/var/lib/gems/3.3.0/gems/ceedling-1.2.3/vendor"
+  :includes: []
+  :defines: []
+  :plugins: []
+  :unity_helper_path: []
+  :mock_prefix: Mock
+  :mock_suffix: ''
+  :mock_name_include_folder: true
+  :treat_inlines: :exclude
+  :enforce_strict_ordering: true
+  :mock_path: build/test/mocks
+  :verbosity: 1
+:cexception:
+  :vendor_path: "/var/lib/gems/3.3.0/gems/ceedling-1.2.3/vendor"
+  :defines: []
+:release_build:
+  :use_assembly: false
+  :artifacts: []
+:test_build:
+  :use_assembly: false
+  :preprocess_force_fallback: false
+  :preprocess_directives_only_available: false
+:partials:
+  :max_extraction_length: 5000
+  :suppress_redundant_decls: true
+  :extern_variables: :weak
+:environment: []
+:files:
+  :test: []
+  :source: []
+  :assembly: []
+  :support: []
+  :include: []
+:defines:
+  :use_test_definition: false
+  :test: []
+  :release: []
+:flags: {}
+:libraries:
+  :flag: "-l${1}"
+  :path_flag: -L "${1}"
+  :test: []
+  :release: []
+:test_runner:
+  :cmdline_args: false
+  :includes: []
+  :defines:
+  - UNITY_SUPPORT_TEST_CASES
+  - UNITY_SUPPORT_VARIADIC_MACROS
+  :file_suffix: _runner
+  :mock_prefix: Mock
+  :mock_suffix: ''
+  :mock_name_include_folder: true
+  :enforce_strict_ordering: true
+  :use_param_tests: true
+  :shuffle_tests: false
+:tools:
+  :test_compiler:
+    :executable: gcc
+    :name: default_test_compiler
+    :optional: false
+    :arguments:
+    - -I"${5}"
+    - -D"${6}"
+    - "-DGNU_COMPILER"
+    - "-g"
+    - -c "${1}"
+    - -o "${2}"
+    - "-MMD"
+    - -MF "${4}"
+    :stderr_redirect: :none
+  :test_linker:
+    :executable: gcc
+    :name: default_test_linker
+    :optional: false
+    :arguments:
+    - "${1}"
+    - "${5}"
+    - -o "${2}"
+    - ''
+    - "${4}"
+    :stderr_redirect: :none
+  :test_fixture:
+    :executable: '"${1}"'
+    :name: default_test_fixture
+    :optional: false
+    :arguments: []
+    :stderr_redirect: :none
+  :test_fixture_simple_backtrace:
+    :executable: '"${1}"'
+    :name: default_test_fixture_simple_backtrace
+    :optional: false
+    :arguments:
+    - "${2}"
+    :stderr_redirect: :none

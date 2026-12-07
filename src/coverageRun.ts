@@ -64,19 +64,24 @@ export async function prepareCoverage(io: EngineIo, project: LoadedProject, mode
 
 // Clears one test file's counters before a whole-file run repeats the tests its filtered run just
 // counted. They sit beneath each of `places`, the file's build names in the plugin's output, e.g.
-// test/unit/test_foo for test/unit/test_foo.c from 1.2.2. Same-named test files elsewhere keep
-// theirs. Windows folds case, and keeps whatever case Ceedling created a directory with.
-// A plugin whose counters can't be told apart by test clears nothing.
-export async function clearTestCounters(io: EngineIo, project: LoadedProject, plugin: CoveragePlugin, places: readonly string[]): Promise<void> {
+// test/unit/test_foo/_t_ for test/unit/test_foo.c from 1.2.3. Same-named test files elsewhere keep
+// theirs, and so do tests whose own places, `others`, lie within one of `places`, as 1.2.2's
+// `test/test_calc/test_more` lies within `test/test_calc`. Windows folds case, and keeps whatever
+// case Ceedling created a directory with. A plugin whose counters can't be told apart by test
+// clears nothing.
+export async function clearTestCounters(io: EngineIo, project: LoadedProject, plugin: CoveragePlugin, places: readonly string[], others: readonly string[]): Promise<void> {
     const { reset } = COVERAGE_PLUGIN[plugin];
     if (reset.kind !== 'delete') {
         return;
     }
     const key = (segment: string) => pathKey(segment, io.platform);
-    const placed = places.map((place) => place.split('/').map(key));
+    const split = (place: string) => place.split('/').map(key);
+    const [placed, otherPlaced] = [places.map(split), others.map(split)];
     const within = (segments: readonly string[], place: readonly string[]) => place.every((segment, i) => segments[i] !== undefined && key(segments[i]) === segment);
+    const ours = (segments: readonly string[]) => placed.some((place) =>
+        within(segments, place) && !otherPlaced.some((other) => other.length > place.length && within(other, place) && within(segments, other)));
     const found = await counters(io, project, plugin, reset.counters);
-    await deleteFiles(io, found.filter((counter) => placed.some((place) => within(counter.segments, place))).map((counter) => counter.file));
+    await deleteFiles(io, found.filter((counter) => ours(counter.segments)).map((counter) => counter.file));
 }
 
 // Why a project can't give coverage through `plugin` at all, or undefined when it can.

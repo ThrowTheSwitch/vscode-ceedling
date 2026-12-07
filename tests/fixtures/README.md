@@ -16,6 +16,7 @@ Fixtures are grouped by where they came from.
   - `link-failure-stderr.txt` from `source/test_unlinked.c` and `source/unlinked.h`, run from the image. The GNU linker reports an undefined reference.
 
   [`tests/unit/docsExamples.test.ts`](../unit/docsExamples.test.ts) runs the How-To guides’ problem-matching examples against the last two.
+- `ceedling-1.2.3/dumpconfig-executable-elf.yml` came from Ceedling 1.2.3’s published gem, installed over 1.2.1’s image. `capture.sh` ran it with `CAPTURE_TASK='dumpconfig --stdout'` and `CAPTURE_MIXIN` naming a mixin that sets `:extension` ↳ `:executable` to `.elf`. Its `:executable` is the list `[".elf"]`, as `dumpconfig` writes every file type’s extensions from 1.2.0.
 - `clang-19.1/diagnostics-stderr.txt` holds Clang 19.1’s own output, not Ceedling’s, for a compile with `-Wall` and a link with an undefined reference. It was run by hand in the 1.2.2 image, with Debian’s `clang` installed, as `clang -Wall -c warn.c` and `clang -g link.c`. Both inputs sit beside it. [`tests/unit/problemMatching.test.ts`](../unit/problemMatching.test.ts) checks that the `gcc` preset reads it.
 - `source/` holds C test files. Some are read directly by discovery tests. Others are the inputs whose reports live under `ceedling-<version>/`. Each file's header comment names its reports.
 - `dumpconfig/` holds `ceedling dumpconfig` output. See [its own README](dumpconfig/README.md).

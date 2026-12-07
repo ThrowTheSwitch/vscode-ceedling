@@ -16,6 +16,7 @@
 // usage: node upgrade.js
 import * as fs from 'fs';
 import semver from 'semver';
+import { testBuildLayout, testBuildName } from '../../src/buildLayout';
 import { coverageMode } from '../../src/coverageRun';
 import { capabilitiesOf, ceedlingRelease } from '../../src/ceedlingVersions';
 import type { CoverageOutcome } from '../../src/testModel';
@@ -25,7 +26,8 @@ import {
 } from './harness';
 
 const COVERED = 'test/test_calculator.c';
-// Flat before 1.2.0, below its test root from 1.2.0, and below the project root from 1.2.2.
+// Flat before 1.2.0, below its test root from 1.2.0, below the project root from 1.2.2, and in a
+// `_t_` directory of its own there from 1.2.3.
 const NESTED = 'test/unit/test_nested.c';
 // The first release keeping a dependency cache, which a later layout's first build sets aside.
 const FIRST_CACHED = '1.2.0';
@@ -39,7 +41,9 @@ main('upgrade', async (checks) => {
     let upgraded = 0;
 
     for (const installation of older) {
-        const moved = capabilitiesOf(own).projectPathTestNames && !capabilitiesOf(releaseOf(installation)).projectPathTestNames;
+        // Whether the newer Ceedling builds the covered test, at its test path's root, elsewhere.
+        const place = (release: string) => testBuildName(COVERED, testBuildLayout(capabilitiesOf(release)), { testPaths: ['+:test/**'], projectDir: `${WS}/project`, platform: 'linux' });
+        const moved = place(own) !== place(releaseOf(installation));
         const warns = moved && semver.gte(releaseOf(installation), FIRST_CACHED);
         for (const resets of [true, false]) {
             const label = `from ${installation}, counters ${resets ? 'reset' : 'kept'}`;
@@ -57,7 +61,7 @@ main('upgrade', async (checks) => {
             // The older Ceedling's executable stays, for the newer debug build to tell apart from its own.
             const debug = async (fresh: boolean): Promise<{ executable: string | undefined, built: string | undefined }> => {
                 if (fresh) removeExecutables(`${WS}/project/build`, 'test_nested.out');
-                const executable = await engine.compileForDebug('project', fileOf(only(await engine.discover()), NESTED), recordingReporter(), token());
+                const executable = (await engine.compileForDebug('project', fileOf(only(await engine.discover()), NESTED), recordingReporter(), token()))?.subpath;
                 return { executable, built: builtExecutable(`${WS}/project/build`, 'test_nested.out') };
             };
             const describe = (outcome: CoverageOutcome | undefined) => outcome ? describeOutcome(outcome) : 'no coverage';

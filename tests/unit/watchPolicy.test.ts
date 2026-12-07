@@ -1,5 +1,5 @@
 import * as assert from 'assert';
-import { Debouncer, settingsChangeEffects, sourceEventEffect, watcherChanges } from '../../src/watchPolicy';
+import { Debouncer, settingsChangeEffects, sourceEventEffect, sourceWatches, watcherChanges } from '../../src/watchPolicy';
 
 suite('settingsChangeEffects', () => {
     const affecting = (...settings: string[]) => (setting: string) => settings.includes(setting);
@@ -46,6 +46,28 @@ suite('sourceEventEffect', () => {
     test('a deleted test file rediscovers; any other deleted file does nothing', () => {
         assert.strictEqual(sourceEventEffect('deleted', file(true, true)), 'rediscover');
         assert.strictEqual(sourceEventEffect('deleted', file(false, true)), 'none');
+    });
+});
+
+// Ceedling collects test files as `<prefix>*<extension>` for each source extension.
+suite('sourceWatches', () => {
+    const watches = (projects: Array<{ directory: string, extensions: string[] }>) => [...sourceWatches(projects).values()];
+
+    test("one watch per project directory, for every source extension its projects give", () => {
+        assert.deepStrictEqual(watches([{ directory: '/a', extensions: ['.c'] }]), [{ directory: '/a', glob: '**/*.c' }]);
+        assert.deepStrictEqual(watches([{ directory: '/a', extensions: ['.cpp', '.c'] }, { directory: '/a', extensions: ['.c', '.cc'] }, { directory: '/b', extensions: ['.c'] }]),
+            [{ directory: '/a', glob: '**/*{.c,.cc,.cpp}' }, { directory: '/b', glob: '**/*.c' }]);
+    });
+
+    // A glob can't spell these literally, and no project's test files use them.
+    test('an extension a glob would misread is left out, and a directory with none goes unwatched', () => {
+        assert.deepStrictEqual(watches([{ directory: '/a', extensions: ['.c', '', '.{x}', '.a,b', '.[ch]', '*', '.?', 'sub/.c', 'sub\\.c'] }, { directory: '/b', extensions: [] }]), [{ directory: '/a', glob: '**/*.c' }]);
+    });
+
+    // Its key changes with its glob, so a changed source extension replaces the watcher.
+    test("a watch's key names its directory and its glob", () => {
+        const [a, b] = [sourceWatches([{ directory: '/a', extensions: ['.c'] }]), sourceWatches([{ directory: '/a', extensions: ['.cpp'] }])];
+        assert.notDeepStrictEqual([...a.keys()], [...b.keys()]);
     });
 });
 
