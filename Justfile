@@ -56,6 +56,20 @@ lint: image
 coverage: image
     just _run "npm run test:coverage"
 
+# Mutation-test the unit tests, over src/ or the FILES named (Stryker's `file:start-end` ranges work), passing any --flag to Stryker, e.g. --force; the report lands in reports/mutation/mutation.html
+mutate *FILES: image
+    #!/usr/bin/env bash
+    set -euo pipefail
+    # Plain strings, not arrays, since macOS's bash 3.2 runs this on the host.
+    files="" flags=""
+    for arg in {{FILES}}; do
+        if [[ "$arg" == --* ]]; then flags="$flags $(printf '%q' "$arg")"; else files="${files:+$files,}$arg"; fi
+    done
+    if [ -n "$files" ]; then
+        flags="$flags --mutate $(printf '%q' "$files")"
+    fi
+    just _run "npx stryker run$flags"
+
 # Validate the compiled engine against a real Ceedling release in Docker, from the host (see docs/Development.md)
 validate VERSION SUITE="all" *ARGS="": image
     just _run "npm run -s build:tests"

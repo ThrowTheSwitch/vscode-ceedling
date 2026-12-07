@@ -13,3 +13,7 @@ tests/manual/build/
 # The documentation site's venv and build (just docs-install, just docs-build)
 .docsenv/
 site/
+
+# Stryker's mutation reports and incremental results (just mutate), and its sandboxes
+reports/
+.stryker-tmp/
