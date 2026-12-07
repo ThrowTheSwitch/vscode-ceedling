@@ -84,6 +84,11 @@ export type EngineDeps = {
 // and the notice that says what that means for it.
 export type LayoutUpgrade = { projectKey: string, message: string };
 
+// What a debug build leaves to debug: the executable's path under Ceedling's test output
+// directory, e.g. `test/test_foo/_t_/test_foo.out`, and, where none exists, the whole path the
+// extension expected it at.
+export type DebugExecutable = { subpath: string, missing?: string };
+
 // What a discovery command found, or Ceedling's exception when it failed, if it gave one.
 type Found<T> = { found: T } | { failed: string | undefined };
 
@@ -355,11 +360,10 @@ export class CeedlingEngine {
         return COVERAGE_PLUGINS.filter((plugin) => projects.some((project) => project.state.coverage[plugin] !== undefined));
     }
 
-    // Builds and runs the file's tests, reporting their results, then returns the executable's
-    // path relative to Ceedling's test output directory, e.g. `test_foo/test_foo.out`. The caller
-    // splices it into the user's launch configuration. undefined when the build failed or was
-    // cancelled, already reported through `reporter`.
-    async compileForDebug(projectKey: string, file: CeedlingFileNode, reporter: RunReporter, token: Cancellation): Promise<string | undefined> {
+    // Builds and runs the file's tests, reporting their results, then returns the executable to
+    // debug. The caller splices its path into the user's launch configuration. undefined when the
+    // build failed or was cancelled, already reported through `reporter`.
+    async compileForDebug(projectKey: string, file: CeedlingFileNode, reporter: RunReporter, token: Cancellation): Promise<DebugExecutable | undefined> {
         const project = this.project(projectKey);
         const ids = allIds(file);
         const leaves = leafIds(file.functions);
@@ -721,15 +725,18 @@ export class CeedlingEngine {
         return Promise.all(candidates.map((candidate) => this.fs.mtimeMs(this.paths.resolve(outputDirectory, candidate))));
     }
 
-    // The executable's path under Ceedling's test output directory. See chooseExecutable().
-    private async executableSubpath(project: LoadedProject, file: CeedlingFileNode, candidates: Candidates, before: ReadonlyArray<number | undefined>): Promise<string> {
+    // The executable a debug build left. See chooseExecutable().
+    private async executableSubpath(project: LoadedProject, file: CeedlingFileNode, candidates: Candidates, before: ReadonlyArray<number | undefined>): Promise<DebugExecutable> {
         const { chosen, found } = chooseExecutable(before, await this.executableTimes(project, candidates));
+        const outputDirectory = buildPath(project, this.paths, TEST_OUTPUT);
         if (!found) {
-            this.logger.warn(`executableSubpath: no built executable for '${file.id}' at '${candidates[0]}' under ${buildPath(project, this.paths, TEST_OUTPUT)}`);
-        } else if (chosen > 0) {
+            this.logger.warn(`executableSubpath: no built executable for '${file.id}' at '${candidates[0]}' under ${outputDirectory}`);
+            return { subpath: candidates[0], missing: this.paths.resolve(outputDirectory, candidates[0]) };
+        }
+        if (chosen > 0) {
             this.logger.warn(`executableSubpath: '${file.id}' built at '${candidates[chosen]}', not at '${candidates[0]}', where Ceedling ${project.release} would build it`);
         }
-        return candidates[chosen] ?? candidates[0];
+        return { subpath: candidates[chosen] ?? candidates[0] };
     }
 
     // The configured shell, or undefined for the platform's default.

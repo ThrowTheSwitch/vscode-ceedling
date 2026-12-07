@@ -6,7 +6,7 @@ import { CeedlingEngine, type LayoutUpgrade } from './ceedlingEngine';
 import { type CoveragePlugin } from './coveragePlugins';
 import { coverageMode } from './coverageRun';
 import { loadFailureMessage } from './ceedlingProjectConfig';
-import { debugTarget, resolveLaunchConfig } from './debugLaunch';
+import { debugStartFailure, debugTarget, resolveLaunchConfig } from './debugLaunch';
 import { type CoverageReport, mergeCoverage } from './coberturaReport';
 import { type Logger } from './logger';
 import { ProblemMatcher } from './problemMatcher';
@@ -598,14 +598,14 @@ export class CeedlingTestController {
             }
 
             const reporter = this.makeReporter(run, file.projectKey, this.excludedItems(request));
-            const executableSubpath = await this.engine.compileForDebug(file.projectKey, file, reporter, token);
-            if (executableSubpath === undefined || token.isCancellationRequested) {
+            const executable = await this.engine.compileForDebug(file.projectKey, file, reporter, token);
+            if (executable === undefined || token.isCancellationRequested) {
                 this.logger.debug(`handleDebug: build failed or cancelled for ${file.id}, not starting the debugger`);
                 return;
             }
 
             const debugLaunchConfig = this.engine.getDebugLaunchConfig(file.projectKey);
-            const config = this.resolveLaunchConfig(debugLaunchConfig, executableSubpath);
+            const config = this.resolveLaunchConfig(debugLaunchConfig, executable.subpath);
             if (!config) {
                 this.logger.warn(`handleDebug: no debug configuration named '${debugLaunchConfig}' in launch.json`);
                 vscode.window.showErrorMessage(`No debug configuration named '${debugLaunchConfig}' found in launch.json.`);
@@ -631,7 +631,7 @@ export class CeedlingTestController {
             });
             if (!await vscode.debug.startDebugging(this.workspaceFolder, config)) {
                 this.logger.warn(`handleDebug: vscode.debug.startDebugging returned false for '${config.name}'`);
-                vscode.window.showErrorMessage(`The debugger could not be started with '${config.name}'. Check ceedlingExplorer.projects and launch.json.`);
+                vscode.window.showErrorMessage(debugStartFailure(config.name, executable.missing));
                 return;
             }
             this.logger.debug(`handleDebug: debug session '${config.name}' started`);

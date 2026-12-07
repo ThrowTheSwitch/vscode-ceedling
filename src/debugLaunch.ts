@@ -44,3 +44,13 @@ function splice(value: unknown, executableSubpath: string): unknown {
     }
     return value;
 }
+
+// Why a debug session VS Code wouldn't start, as far as the extension can tell. A launch
+// configuration whose program names a missing executable is the likeliest cause, so a missing
+// executable is named, at the whole path the extension expected it.
+export function debugStartFailure(configName: string, missing: string | undefined): string {
+    const failed = `The debugger could not be started with '${configName}'.`;
+    return missing === undefined
+        ? `${failed} Check that configuration in launch.json.`
+        : `${failed} No test executable exists at ${missing}, where the extension expected the build to leave it.`;
+}

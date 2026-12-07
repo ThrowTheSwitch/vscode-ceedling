@@ -60,7 +60,7 @@ main('upgrade', async (checks) => {
             // The older Ceedling's executable stays, for the newer debug build to tell apart from its own.
             const debug = async (fresh: boolean): Promise<{ executable: string | undefined, built: string | undefined }> => {
                 if (fresh) removeExecutables(`${WS}/project/build`, 'test_nested.out');
-                const executable = await engine.compileForDebug('project', fileOf(only(await engine.discover()), NESTED), recordingReporter(), token());
+                const executable = (await engine.compileForDebug('project', fileOf(only(await engine.discover()), NESTED), recordingReporter(), token()))?.subpath;
                 return { executable, built: builtExecutable(`${WS}/project/build`, 'test_nested.out') };
             };
             const describe = (outcome: CoverageOutcome | undefined) => outcome ? describeOutcome(outcome) : 'no coverage';

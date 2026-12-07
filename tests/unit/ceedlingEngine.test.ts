@@ -3,7 +3,7 @@ import type * as child_process from 'child_process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { CeedlingEngine, fileDiagnosticsId, type LayoutUpgrade } from '../../src/ceedlingEngine';
+import { CeedlingEngine, type DebugExecutable, fileDiagnosticsId, type LayoutUpgrade } from '../../src/ceedlingEngine';
 import { coverageMode } from '../../src/coverageRun';
 import { type EngineFileSystem, nodeFileSystem } from '../../src/engineFileSystem';
 import { CeedlingRunner } from '../../src/ceedlingProcess';
@@ -150,6 +150,11 @@ function diagnostic(file: string, line: number, severity: 'error' | 'warning', m
 }
 
 type ReporterCall = [string, ...unknown[]];
+
+// The executable's path a debug build returns, under Ceedling's test output directory.
+async function debugged(build: Promise<DebugExecutable | undefined>): Promise<string | undefined> {
+    return (await build)?.subpath;
+}
 
 function recordingReporter(): RunReporter & { calls: ReporterCall[], of(kind: string): ReporterCall[] } {
     const calls: ReporterCall[] = [];
@@ -770,7 +775,7 @@ suite('CeedlingEngine with Ceedling 1.2.0', () => {
                 [`${WS}/build/test/out/unit/test_calc/test_calc.out`]: 'ELF',
             },
         } : undefined);
-        assert.strictEqual(await engine.compileForDebug('default', file, recordingReporter(), token()), 'unit/test_calc/test_calc.out');
+        assert.strictEqual(await debugged(engine.compileForDebug('default', file, recordingReporter(), token())), 'unit/test_calc/test_calc.out');
         assert.deepStrictEqual(world.commandsMatching(/^ceedling test:/), [`ceedling test:test/unit/test_calc.c --force-test-rerun ${PROJECT_ARGS}`]);
     });
 
@@ -789,7 +794,7 @@ suite('CeedlingEngine with Ceedling 1.2.0', () => {
             },
         } : undefined);
         const file = projects[0].files.find((f) => f.id === 'test/unit/test_calc.c')!;
-        assert.strictEqual(await engine.compileForDebug('default', file, recordingReporter(), token()), 'test_calc/test_calc.out');
+        assert.strictEqual(await debugged(engine.compileForDebug('default', file, recordingReporter(), token())), 'test_calc/test_calc.out');
     });
 
     test("before Ceedling 1.2.0, a nested test file's executable builds under its bare name", async () => {
@@ -800,13 +805,17 @@ suite('CeedlingEngine with Ceedling 1.2.0', () => {
         world.write(`${WS}/test/unit/test_calc.c`, 'void test_add(void) {}\n');
         const { engine, file } = await discovered(world);
         world.handlers.push((command) => /^ceedling test:/.test(command) ? { writes: world.reportWrite(cppunit({ passed: ['test/unit/test_calc.c::test_add'] })) } : undefined);
-        assert.strictEqual(await engine.compileForDebug('default', file, recordingReporter(), token()), 'test_calc/test_calc.out');
+        assert.strictEqual(await debugged(engine.compileForDebug('default', file, recordingReporter(), token())), 'test_calc/test_calc.out');
     });
 
     // A debug build of test/unit/test_calc.c under `+:test/**`, writing the executables `built`.
     // `misreported` runs it behind a launcher before 1.2.2 that reports 1.2.1 for another build, so
     // its release isn't exact. `namesake` adds test/test_calc.c, which builds as test_calc in 1.2.1.
-    async function debugBuild(world: FakeCeedling, built: string[], options: { logs?: LogCall[], misreported?: boolean, namesake?: boolean, selects?: string } = {}): Promise<string | undefined> {
+    type DebugBuildOptions = { logs?: LogCall[], misreported?: boolean, namesake?: boolean, selects?: string };
+    async function debugBuild(world: FakeCeedling, built: string[], options: DebugBuildOptions = {}): Promise<string | undefined> {
+        return (await debugBuildResult(world, built, options))?.subpath;
+    }
+    async function debugBuildResult(world: FakeCeedling, built: string[], options: DebugBuildOptions = {}): Promise<DebugExecutable | undefined> {
         if (options.misreported) runsAnotherCeedling(world, launching('1.2.1-47d2c5e', '1.2.1-13a540f'));
         const selecting = options.selects === undefined ? '' : `:project:\n  :which_ceedling: ${options.selects}\n`;
         world.resolvedConfig = `${selecting}:paths:\n  :test:\n    - "+:test/**"\n${world.resolvedConfig}`;
@@ -861,7 +870,7 @@ suite('CeedlingEngine with Ceedling 1.2.0', () => {
         world.handlers.push((command) => /^ceedling test:/.test(command)
             ? { writes: { ...world.reportWrite(cppunit({ passed: ['test/_up_.c::test_add'] })), [`${WS}/build/test/out/test/__up_/_up_.out`]: 'ELF' } }
             : undefined);
-        assert.strictEqual(await engine.compileForDebug('default', file, recordingReporter(), token()), 'test/__up_/_up_.out');
+        assert.strictEqual(await debugged(engine.compileForDebug('default', file, recordingReporter(), token())), 'test/__up_/_up_.out');
     });
 
     // A release known exactly says where its build goes, and another layout's path may be another test's.
@@ -922,12 +931,18 @@ suite('CeedlingEngine with Ceedling 1.2.0', () => {
         assert.strictEqual(await debugBuild(world, ['test_calc/test_calc.out'], { misreported: true, namesake: true }), OWN_121);
     });
 
-    test("with no executable anywhere, the path is the release's own, and the miss is logged", async () => {
+    test("with no executable anywhere, the path is the release's own, the miss is logged, and its whole path returned", async () => {
         const world = new FakeCeedling();
         world.version = '1.2.2';
         const logs: LogCall[] = [];
-        assert.strictEqual(await debugBuild(world, [], { logs }), OWN_122);
+        assert.deepStrictEqual(await debugBuildResult(world, [], { logs }), { subpath: OWN_122, missing: `${WS}/build/test/out/${OWN_122}` });
         assert.ok(logs.some((l) => l.level === 'warn' && /no built executable/.test(l.message)));
+    });
+
+    test('with the executable built, nothing is missing', async () => {
+        const world = new FakeCeedling();
+        world.version = '1.2.3';
+        assert.deepStrictEqual(await debugBuildResult(world, [OWN_123]), { subpath: OWN_123 });
     });
 });
 
@@ -1046,7 +1061,7 @@ suite('CeedlingEngine runs', () => {
         const { engine, file } = await discovered(world);
         world.handlers.push((command) => /^ceedling test:/.test(command) ? { error: true, stderr: STOPPED } : undefined);
         const reporter = recordingReporter();
-        assert.strictEqual(await engine.compileForDebug('default', file, reporter, token()), undefined);
+        assert.strictEqual(await debugged(engine.compileForDebug('default', file, reporter, token())), undefined);
         assert.match(String(reporter.of('errored')[0][2]), /^EXCEPTION: Ambiguous file reference/);
     });
 
@@ -1250,7 +1265,7 @@ suite('CeedlingEngine.compileForDebug', () => {
             ? { writes: world.reportWrite(cppunit({ failed: [{ name: 'test/test_calc.c::test_add', message: 'nope', line: 1 }] })) }
             : undefined);
         const reporter = recordingReporter();
-        assert.strictEqual(await engine.compileForDebug('default', file, reporter, token()), 'test_calc/test_calc.out');
+        assert.strictEqual(await debugged(engine.compileForDebug('default', file, reporter, token())), 'test_calc/test_calc.out');
         assert.deepStrictEqual(reporter.of('failed').map((c) => c[1]), ['test/test_calc.c::test_add']);
         assert.deepStrictEqual(reporter.of('passed'), []);
     });
@@ -1268,7 +1283,7 @@ suite('CeedlingEngine.compileForDebug', () => {
         const { engine, file } = await discovered(world);
         world.handlers.push((command) => /^ceedling test:/.test(command) ? { error: true } : undefined);
         const reporter = recordingReporter();
-        assert.strictEqual(await engine.compileForDebug('default', file, reporter, token()), undefined);
+        assert.strictEqual(await debugged(engine.compileForDebug('default', file, reporter, token())), undefined);
         assert.strictEqual(reporter.of('errored').length, 6);
         assert.deepStrictEqual(reporter.of('failed'), []);
     });
@@ -1281,7 +1296,7 @@ suite('CeedlingEngine.compileForDebug', () => {
             ? new Promise<Reply>((resolve) => setImmediate(() => { cancel.fire(); resolve({ error: true }); }))
             : undefined);
         const reporter = recordingReporter();
-        assert.strictEqual(await engine.compileForDebug('default', file, reporter, cancel), undefined);
+        assert.strictEqual(await debugged(engine.compileForDebug('default', file, reporter, cancel)), undefined);
         assert.deepStrictEqual(reporter.of('skipped').map((c) => c[1]), leafIds(file.functions));
         assert.deepStrictEqual(reporter.of('errored'), []);
     });

@@ -123,7 +123,7 @@ main('mixed', async (checks) => {
 
                 removeExecutables(`${WS}/project/build`, 'test_nested.out');
                 // eslint-disable-next-line no-await-in-loop -- as above
-                const executable = await engine.compileForDebug('project', fileOf(project, NESTED), recordingReporter(), token());
+                const executable = (await engine.compileForDebug('project', fileOf(project, NESTED), recordingReporter(), token()))?.subpath;
                 const built = builtExecutable(`${WS}/project/build`, 'test_nested.out');
                 checks.expect(executable === built, `${label}: debug returned ${executable}, but Ceedling built ${built ?? 'nothing'}`);
                 const warned = made.logs.some((l) => l.level === 'warn' && l.message.includes('from another installation'));

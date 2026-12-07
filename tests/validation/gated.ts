@@ -138,7 +138,7 @@ main('gated', async (checks) => {
     }
     await step(`G10 debug build ${INTEGRATION}`, async (r) => {
         removeExecutables(`${WS}/project/build`, 'test_dup.out');
-        const executable = await engine.compileForDebug('project', file(INTEGRATION), r, token());
+        const executable = (await engine.compileForDebug('project', file(INTEGRATION), r, token()))?.subpath;
         const built = builtExecutable(`${WS}/project/build`, 'test_dup.out');
         console.log(`    executable: ${executable}`);
         checks.expect(executable === built, `G10: executable ${executable}, but Ceedling built ${built ?? 'nothing'}`);

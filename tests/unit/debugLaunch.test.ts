@@ -1,5 +1,5 @@
 import * as assert from 'assert';
-import { debugTarget, resolveLaunchConfig } from '../../src/debugLaunch';
+import { debugStartFailure, debugTarget, resolveLaunchConfig } from '../../src/debugLaunch';
 import { type RunPlanEntry } from '../../src/runPlan';
 import { type CeedlingFileNode } from '../../src/testModel';
 
@@ -72,5 +72,17 @@ suite('resolveLaunchConfig', () => {
     test('a path with backslashes, quotes, or replacement patterns arrives intact', () => {
         const subpath = 'unit\\test "odd" $& $1/test.exe';
         assert.deepStrictEqual(resolveLaunchConfig(configurations, 'gdb', subpath)?.args, [subpath, '--flag']);
+    });
+});
+
+// A launch configuration whose program names a missing file is the likeliest failure (#45).
+suite('debugStartFailure', () => {
+    test('names the executable the build left missing, where the extension expected it', () => {
+        assert.strictEqual(debugStartFailure('dbg', '/ws/build/test/out/test/test_calc/_t_/test_calc.out'),
+            "The debugger could not be started with 'dbg'. No test executable exists at /ws/build/test/out/test/test_calc/_t_/test_calc.out, where the extension expected the build to leave it.");
+    });
+
+    test('with the executable in place, points to the launch configuration', () => {
+        assert.strictEqual(debugStartFailure('dbg', undefined), "The debugger could not be started with 'dbg'. Check that configuration in launch.json.");
     });
 });
