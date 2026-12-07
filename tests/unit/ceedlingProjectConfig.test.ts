@@ -264,6 +264,21 @@ suite('projectState', () => {
         assert.strictEqual(projectState({}, 'win32').executableExtension, '.exe');
     });
 
+    // From Ceedling 1.2.0 a file type may have several extensions, and dumpconfig lists even one.
+    // Ceedling names an executable with the first.
+    test("the executable extension is a list's first, as Ceedling names an executable", () => {
+        const executable = (value: unknown, platform: NodeJS.Platform = 'linux') => projectState({ ':extension': { ':executable': value } }, platform).executableExtension;
+        assert.strictEqual(executable(['.elf']), '.elf');
+        assert.strictEqual(executable(['.elf', '.out']), '.elf');
+        assert.strictEqual(executable('.elf'), '.elf');
+        assert.deepStrictEqual([executable([]), executable([], 'win32'), executable([7, '.elf'])], ['.out', '.exe', '.out']);
+    });
+
+    // Captured with `ceedling dumpconfig --stdout` from Ceedling 1.2.3, its mixin setting `:executable: .elf`.
+    test('real Ceedling 1.2.3 `dumpconfig --stdout` output gives the project\'s executable extension', () => {
+        assert.strictEqual(projectState(dumpconfigFixture('dumpconfig-executable-elf.yml', 'ceedling-1.2.3'), 'win32').executableExtension, '.elf');
+    });
+
     test('each setting is read from its Ceedling configuration path', () => {
         const state = projectState({
             ':project': { ':build_root': 'out', ':test_file_prefix': 'check_', ':which_ceedling': 'vendor/ceedling' },
