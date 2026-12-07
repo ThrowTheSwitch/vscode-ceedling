@@ -761,10 +761,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#upgrading-to-ceedling-122" class="md-nav__link">
+  <a href="#clobber-after-every-change-of-release" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Upgrading to Ceedling 1.2.2
+        Clobber after every change of release
       
     </span>
   </a>
@@ -1383,10 +1383,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#upgrading-to-ceedling-122" class="md-nav__link">
+  <a href="#clobber-after-every-change-of-release" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Upgrading to Ceedling 1.2.2
+        Clobber after every change of release
       
     </span>
   </a>
@@ -1484,26 +1484,21 @@
 
 
 <h1 id="upgrade-ceedling">Upgrade Ceedling</h1>
-<p>This guide upgrades a project’s Ceedling and brings the extension along. The extension follows each Ceedling version’s features by itself, so an upgrade mostly takes a refresh. An upgrade to Ceedling 1.2.2 also needs one clobber, to remove the old build layout. At the end, the <em>Testing</em> view runs the new Ceedling, with no output left from the old one.</p>
+<p>This guide moves a project to another Ceedling release, newer or older, and brings the extension along. The extension follows each Ceedling version’s features by itself, so the change takes a refresh and one clobber. At the end, the <em>Testing</em> view runs the new Ceedling, with no build output left from the old one.</p>
 <h2 id="what-you-need">What you need</h2>
 <ul>
-<li>The Ceedling release to upgrade to, 1.0.0 or later. Ceedling 1.0.0 through 1.2.2 are supported.</li>
+<li>The Ceedling release to move to, 1.0.0 or later. Ceedling 1.0.0 through 1.2.3 are supported.</li>
 </ul>
 <h2 id="steps">Steps</h2>
 <ol>
-<li><strong>Upgrade Ceedling.</strong> Install the new gem, e.g. with <code>gem install ceedling</code>. For a project that vendors its Ceedling in <code>vendor/ceedling</code>, also run <code>ceedling upgrade .</code> in the project’s directory, which copies the installed Ceedling into it.</li>
-<li><strong>Refresh the <em>Testing</em> view</strong> with its refresh button, after a gem upgrade. The extension checks the version again. A changed <code>vendor/ceedling</code> refreshes by itself.</li>
+<li><strong>Install the release.</strong> Install its gem, e.g. with <code>gem install ceedling</code>, or <code>gem install ceedling -v 1.2.2</code> for a particular one. For a project that vendors its Ceedling in <code>vendor/ceedling</code>, also run <code>ceedling upgrade .</code> in the project’s directory, which copies the installed Ceedling into it.</li>
+<li><strong>Refresh the <em>Testing</em> view</strong> with its refresh button, after installing a gem. The extension checks the version again. A changed <code>vendor/ceedling</code> refreshes by itself.</li>
+<li><strong>Clobber the project</strong> with the <em>Testing</em> view’s Clobber button. See below.</li>
 <li><strong>Run the tests</strong>, to build them with the new Ceedling.</li>
-<li><strong>Clobber, when upgrading to 1.2.2 or later</strong> from an earlier release. See below.</li>
 </ol>
-<h2 id="upgrading-to-ceedling-122">Upgrading to Ceedling 1.2.2</h2>
-<p>Ceedling 1.2.2 builds each test in a new place, under its path from the project’s root. An earlier release’s build output stays where it was until a clobber removes it. gcov’s coverage reports still read that output’s counters, so it can skew gcov coverage. Bullseye’s coverage file counts only what runs, so its coverage stays exact.</p>
-<p>How the old output goes depends on the release you upgrade from.</p>
-<ul>
-<li><strong>From 1.2.0 or 1.2.1</strong>, the first build warns about the old layout, and the extension offers to clobber the project. Choose <em>Clobber</em>. The clobber waits for the runs under way to finish.</li>
-<li><strong>From an earlier release</strong>, no warning comes. Clobber once with the <em>Testing</em> view’s Clobber button.</li>
-</ul>
-<p>Until the clobber, with <a href="../../manual/configuration/#ceedlingexplorercoverageresetscounters"><code>ceedlingExplorer.coverageResetsCounters</code></a> on, its default, gcov coverage stays exact, since each coverage run clears the counters first. With it off, gcov coverage counts the old layout’s counters too, until the clobber.</p>
+<h2 id="clobber-after-every-change-of-release">Clobber after every change of release</h2>
+<p>Clobber a project after any upgrade or downgrade of its Ceedling. This is standard practice for every Ceedling project, with or without this extension. Releases may build differently or in different places, and another release’s build output stays until a clobber removes it. A later build or report can then read that output, e.g. gcov’s coverage reports, which read every counter on disk.</p>
+<p>When the new release’s first build warns that it found an earlier build layout, the extension also offers to clobber the project. Choosing <em>Clobber</em> waits for the runs under way to finish. Not every change of release warns, so clobber whether or not the offer appears.</p>
 <h2 id="launch-configurations">Launch configurations</h2>
 <p>Launch configurations need no change. The debug token’s path follows each Ceedling version’s own build layout, under the same <code>build/test/out/</code> directory. See <a href="../../manual/debugging/#the-launch-configuration">Debugging</a>.</p>
 <h2 id="when-something-breaks">When something breaks</h2>

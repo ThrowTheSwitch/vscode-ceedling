@@ -1268,10 +1268,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#after-a-ceedling-upgrade" class="md-nav__link">
+  <a href="#after-a-ceedling-upgrade-or-downgrade" class="md-nav__link">
     <span class="md-ellipsis">
       
-        After a Ceedling upgrade
+        After a Ceedling upgrade or downgrade
       
     </span>
   </a>
@@ -1444,10 +1444,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#after-a-ceedling-upgrade" class="md-nav__link">
+  <a href="#after-a-ceedling-upgrade-or-downgrade" class="md-nav__link">
     <span class="md-ellipsis">
       
-        After a Ceedling upgrade
+        After a Ceedling upgrade or downgrade
       
     </span>
   </a>
@@ -1533,13 +1533,18 @@
 <ul>
 <li><strong>“Start debugging from a test’s debug icon in the Testing view …”</strong> The configuration was started with F5 or from the <em>Run and Debug</em> view. Only a test’s debug button supplies the test executable. See <a href="../manual/debugging/">Debugging</a>.</li>
 <li><strong>“No debug configuration named '…' found in launch.json.”</strong> The project’s <code>debugLaunchConfig</code> doesn’t match any configuration’s <code>"name"</code>. A project that names none needs a configuration named <code>ceedling</code>.</li>
-<li><strong>“The debugger could not be started with '…'.”</strong> VS Code rejected the configuration. Check that its <code>type</code> names an installed debugger extension, and that its debugger’s path exists.</li>
+<li><strong>“The build left no test executable at …, where the extension expected it.”</strong> The build succeeded, but no executable sits where the extension looked. Look beneath the project’s <code>build/test/out/</code> for the executable Ceedling built. If it sits elsewhere, report a bug with both paths and your Ceedling version.</li>
+<li><strong>“Launch configuration '…' names …, which doesn't exist. The build left the test executable at ….”</strong> The configuration’s path to the executable misses where the build put it. Compare the two paths. Usually the configuration’s fixed part, such as <code>build/</code>, differs from the project’s <code>:project</code> ↳ <code>:build_root</code>, or from the project’s directory within the workspace folder.</li>
+<li><strong>“Launch configuration '…' doesn't use ${command:ceedlingExplorer.debugTestExecutable} …”</strong> The configuration doesn’t name the token, so it may debug a stale executable or another test’s. Use the token in its <code>program</code>. See <a href="../manual/debugging/">Debugging</a>.</li>
+<li><strong>“The debugger could not be started with '…', likely because the test executable is missing …”</strong> The debugger failed on the missing executable. See “The build left no test executable …” above.</li>
+<li><strong>“The debugger could not be started with '…'. Check that configuration in launch.json.”</strong> VS Code rejected the configuration. Check that its <code>type</code> names an installed debugger extension, and that its debugger’s path exists.</li>
+<li><strong>“Debugging … failed: …. The Ceedling Explorer log has the details.”</strong> Something unexpected stopped debugging. The <em>Ceedling Explorer</em> output channel logs the error in full. Report it as a bug with that log.</li>
 </ul>
 <h2 id="coverage-shows-nothing">Coverage shows nothing</h2>
 <p>A coverage run that shows no coverage says why. Each reason is notified once a session, and every run logs it and notes it in the <em>Test Results</em> panel. <a href="../manual/code-coverage/#when-no-coverage-appears">Code Coverage</a> lists each reason and its fix.</p>
-<h2 id="after-a-ceedling-upgrade">After a Ceedling upgrade</h2>
-<p>Upgrading the installed Ceedling gem needs a refresh of the <em>Testing</em> view, so the extension checks the version again. A change to a project’s <code>vendor/ceedling</code> refreshes it by itself.</p>
-<p>From Ceedling 1.2.2, each test builds in a new place. After an upgrade from 1.2.0 or 1.2.1, the extension offers to clobber the project’s old build output. After an upgrade from an earlier release, clobber once with the <em>Testing</em> view’s Clobber button.</p>
+<h2 id="after-a-ceedling-upgrade-or-downgrade">After a Ceedling upgrade or downgrade</h2>
+<p>Changing the installed Ceedling gem needs a refresh of the <em>Testing</em> view, so the extension checks the version again. A change to a project’s <code>vendor/ceedling</code> refreshes it by itself.</p>
+<p>Clobber the project after any change of release, with the <em>Testing</em> view’s Clobber button, as for any Ceedling project. Another release’s build output otherwise lingers, and a later build or coverage report can read it. <a href="../howto/upgrade-ceedling/">Upgrade Ceedling</a> covers the whole change.</p>
 <p>A log warning that a project “runs Ceedling … from another installation” means its launcher can’t tell the other installation’s release. Launchers before 1.2.2 can’t (<a href="https://github.com/ThrowTheSwitch/Ceedling/issues/1365">Ceedling#1365</a>). Everything still works, though discovery waits for runs to finish. Upgrading the installed Ceedling to 1.2.2 or later removes the warning.</p>
 <h2 id="clean-or-clobber-fails">Clean or Clobber fails</h2>
 <p>A notification that “Ceedling clean failed” or “Ceedling clobber failed” means the command failed in at least one project. Run the same command, <code>ceedling clean</code> or <code>ceedling clobber</code>, in a terminal in the project’s directory to see Ceedling’s error.</p>

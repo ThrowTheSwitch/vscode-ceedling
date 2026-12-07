@@ -1493,6 +1493,7 @@
 <p>On Windows, add <code>"miDebuggerPath"</code> with the path to MinGW’s or MSYS2’s <code>gdb.exe</code>, e.g. <code>"C:/msys64/ucrt64/bin/gdb.exe"</code>.</p>
 <p>A project in a subdirectory of the workspace folder includes that directory, e.g. <code>${workspaceFolder}/firmware/build/test/out/</code>.</p>
 <p>Test files in subdirectories need nothing more. The token includes each test file’s own directories, wherever its Ceedling version builds it. One configuration therefore debugs every test file in the project, at any depth, and keeps working across Ceedling upgrades.</p>
+<p>The token also ends in the executable’s own extension. That is the project’s <code>:extension</code> ↳ <code>:executable</code> setting, which defaults to <code>.exe</code> on Windows and <code>.out</code> elsewhere. A project building <code>.elf</code> executables, for example, needs nothing more either.</p>
 <div class="admonition note">
 <p class="admonition-title">Ceedling’s build layout changes between versions</p>
 <p>Where Ceedling builds a test’s executable beneath <code>test/out/</code> depends on its version. This is how each version places <code>test/drivers/test_uart.c</code>, in a project whose test path is <code>+:test/**</code>.</p>
@@ -1513,13 +1514,17 @@
 <td><code>drivers/test_uart/test_uart.out</code></td>
 </tr>
 <tr>
-<td>1.2.2 and later</td>
+<td>1.2.2</td>
 <td><code>test/drivers/test_uart/test_uart.out</code></td>
+</tr>
+<tr>
+<td>1.2.3 and later</td>
+<td><code>test/drivers/test_uart/_t_/test_uart.out</code></td>
 </tr>
 </tbody>
 </table>
-<p>Before 1.2.0, every test built in one directory named for its file, so two test files with the same name in different directories collided. Since 1.2.0, a test’s build mirrors its directories, from its test path in 1.2.0 and 1.2.1 and from the project root since 1.2.2.</p>
-<p>The extension knows each layout, and the token gives the path in the layout of the Ceedling that runs the project. A configuration therefore never spells out a test’s directories, so a <code>program</code> path written by hand for one test file breaks for others, and breaks again after an upgrade. Upgrading to 1.2.2 leaves the old layout’s build behind until a clobber. <a href="../../howto/upgrade-ceedling/">Upgrade Ceedling</a> covers that.</p>
+<p>Before 1.2.0, every test built in one directory named for its file, so two test files with the same name in different directories collided. Since 1.2.0, a test’s build mirrors its directories, from its test path in 1.2.0 and 1.2.1 and from the project root since 1.2.2. Since 1.2.3, a <code>_t_</code> directory closes each test’s path, so no test’s build lies inside another’s.</p>
+<p>The extension knows each layout, and the token gives the path in the layout of the Ceedling that runs the project. A configuration therefore never spells out a test’s directories, so a <code>program</code> path written by hand for one test file breaks for others, and breaks again after an upgrade. After any change of Ceedling release, clobber the project, as <a href="../../howto/upgrade-ceedling/">Upgrade Ceedling</a> describes, so no other release’s build lingers.</p>
 </div>
 <h2 id="starting-a-debug-session">Starting a debug session</h2>
 <p>Debugging must start from a test’s debug button, in the <em>Testing</em> view or the editor’s gutter. The extension replaces the token only then. Starting the same configuration with F5, or from the <em>Run and Debug</em> view, leaves the token unresolved. A clear error then says to start from a test’s debug button, instead of a confusing “path does not exist” failure.</p>
@@ -1530,6 +1535,14 @@
 <li>It starts the configuration. The session ends when the debugger stops, or when you cancel the run.</li>
 </ol>
 <p>A failed build starts no debugger. The <em>Testing</em> view and the <em>Test Results</em> panel show the build’s errors.</p>
+<p>The extension tells you of each problem it can see before the debugger starts, rather than leaving the debugger to fail on it.</p>
+<ul>
+<li><strong>A missing executable.</strong> When the build left no executable where the extension expected one, a warning names that path. Compare it with the executable Ceedling built beneath <code>test/out/</code>. <a href="../../troubleshooting/#debugging-doesnt-start">Troubleshooting</a> says what to report.</li>
+<li><strong>A path that holds no file.</strong> When the configuration’s path to the executable, e.g. its <code>program</code>, starts from <code>${workspaceFolder}</code> and names no file, a warning names it beside the executable the build left. A <code>program</code> whose <code>build/</code> misses the project’s <code>:project</code> ↳ <code>:build_root</code> is the usual cause.</li>
+<li><strong>A configuration without the token.</strong> A configuration that never uses <code>${command:ceedlingExplorer.debugTestExecutable}</code> debugs whatever its own settings name, which may not be the executable just built. A warning says so, once a session for each configuration.</li>
+<li><strong>A debugger that won’t start.</strong> An error names the configuration, and points back to a missing executable’s warning.</li>
+<li><strong>Any other failure.</strong> An error gives its message, and the <em>Ceedling Explorer</em> log has the details.</li>
+</ul>
 <h2 id="what-a-session-covers">What a session covers</h2>
 <p>Debugging always covers a whole test file. Ceedling compiles and runs each test file as one executable, so debugging one test function, or one parametrized case, still debugs its entire file. Set breakpoints in the test you care about, and expect the file’s other tests to run too.</p>
 <p>Debugging several files at once, such as a <a href="../running-tests/#test-folders">test folder</a>, debugs only the first, with a notification saying so.</p>

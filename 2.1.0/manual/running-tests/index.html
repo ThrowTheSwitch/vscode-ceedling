@@ -1036,10 +1036,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#after-upgrading-ceedling" class="md-nav__link">
+  <a href="#after-changing-ceedling-releases" class="md-nav__link">
     <span class="md-ellipsis">
       
-        After upgrading Ceedling
+        After changing Ceedling releases
       
     </span>
   </a>
@@ -1518,10 +1518,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#after-upgrading-ceedling" class="md-nav__link">
+  <a href="#after-changing-ceedling-releases" class="md-nav__link">
     <span class="md-ellipsis">
       
-        After upgrading Ceedling
+        After changing Ceedling releases
       
     </span>
   </a>
@@ -1679,8 +1679,8 @@
 <p>Running a folder runs each test file beneath it, one file at a time, in the order Ceedling lists them. Debugging a folder debugs only the first test file Ceedling lists, with a notification saying so.</p>
 <h2 id="clean-and-clobber">Clean and Clobber</h2>
 <p>The <em>Testing</em> view’s toolbar has Clean and Clobber buttons. They run <code>ceedling clean</code> and <code>ceedling clobber</code> in every Ceedling project in the workspace. Each project’s command waits for any Ceedling build under way in that project to finish. <a href="../configuration/#commands">Configuration</a> lists their command IDs, for keyboard shortcuts.</p>
-<h2 id="after-upgrading-ceedling">After upgrading Ceedling</h2>
-<p>Ceedling 1.2.2 builds each test in a new place, and an earlier release’s build output stays until a clobber. After an upgrade from Ceedling 1.2.0 or 1.2.1, the first build offers to clobber the project. Accepting it clobbers once the runs under way finish. After an upgrade from an earlier release, clobber once with the toolbar button. The <a href="https://github.com/ThrowTheSwitch/vscode-ceedling/blob/master/docs/KnownIssues.md">Known Issues</a> list the cases where no offer appears.</p>
+<h2 id="after-changing-ceedling-releases">After changing Ceedling releases</h2>
+<p>Clobber each project with the toolbar button after any upgrade or downgrade of its Ceedling, as for any Ceedling project. Another release’s build output stays until a clobber, and a later build or report can read it. When the new release’s first build warns that it found an earlier build layout, the extension also offers to clobber the project. Accepting it clobbers once the runs under way finish. <a href="../../howto/upgrade-ceedling/">Upgrade Ceedling</a> covers the whole change.</p>
 <p><br/><br/></p>
 
 
