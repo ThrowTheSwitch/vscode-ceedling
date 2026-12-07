@@ -5,10 +5,16 @@
 # is what lets discovery run without the project's locks (docs/Architecture.md, "Discovery without
 # the locks from 1.2.1"). run.sh runs this probe as root, since strace needs ptrace. It needs
 # Ceedling 1.2.0 or later, for dumpconfig --stdout.
+#
+# The project also gets a long include root, which Ceedling 1.2.3 and later shorten in build paths.
+# Every command of 1.2.3 records the shortened roots in build/build_roots.yml, discovery's too
+# (Ceedling#1473), so a release that still does shows the write here.
 set -u
 mkdir -p /ws && cp -R /workspace/tests/validation/workspaces/gated/. /ws/
 cd /ws/project
-M="--project project.yml --mixin /ws/mixins/gcovr.yml --mixin /workspace/assets/mixins/report-tests-log-factory.yml"
+mkdir -p vendor/acme/sdk/include
+printf ':paths:\n  :include:\n    - vendor/acme/sdk/include\n' > /ws/long-root.yml
+M="--project project.yml --mixin /ws/mixins/gcovr.yml --mixin /ws/long-root.yml --mixin /workspace/assets/mixins/report-tests-log-factory.yml"
 ceedling version | grep 'Ceedling =>'
 ceedling test:all $M >/dev/null 2>&1; ceedling gcov:all $M >/dev/null 2>&1
 echo "build files: $(find build -type f | wc -l), directories: $(find build -type d | wc -l)"
