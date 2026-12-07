@@ -10,9 +10,9 @@
 // usage: node stress.js [seconds=60] [maxInFlight=6] [seed=1] [--shared-build-root]
 import * as fs from 'fs';
 import * as path from 'path';
+import semver from 'semver';
 import { extractTestFunctionName } from '../../src/ceedlingOutputParsing';
 import { leafIds, type CeedlingFileNode, type RunReporter } from '../../src/testModel';
-import semver from 'semver';
 import { ceedlingVersion, churn, type Checks, leftovers, logSummary, main, makeEngine, parseArgs, seeded, stage, token, WS } from './harness';
 
 // The outcome of every test in tests/manual, by function name.
@@ -28,30 +28,28 @@ const EXPECTED: Record<string, string> = {
 const expectedOf = (id: string) => EXPECTED[extractTestFunctionName(id)];
 
 // Ceedling before 1.1.0 expands its source file list lazily, and its build threads can expand it
-// partway, so a test now and then links without a source it uses: an undefined reference. Ceedling
-// PR #1126 fixed it in 1.1.0. A run whose build failed so is tolerated, and counted, since the
-// extension reports that failure as it should.
+// partway, so a test now and then links without the project's own source: tests/manual's `add` is
+// undefined (Ceedling PR #1126 fixed it in 1.1.0). The engine then errors every test of the build,
+// file and function nodes included, as it should for a failed build. Those results alone are
+// forgiven, and the run counted. Any other problem in the run still fails.
 const linkRaced = (message: string | undefined) =>
-    /Test Linker/.test(message ?? '') && /undefined reference/.test(message ?? '') && semver.lt(ceedlingVersion(), '1.1.0');
+    /Test Linker/.test(message ?? '') && /undefined reference to [`']add'/.test(message ?? '') && semver.lt(ceedlingVersion(), '1.1.0');
 let toleratedRuns = 0;
 
 // Checks one run's reporting. Only `reportable` tests may report, by default the run's own, each
 // once and none after the run returns. A run not cancelled must give each of its own the expected
-// outcome. A run's problems wait for its end, when one Ceedling's link race tolerates them all.
+// outcome.
 function checkedReporter(checks: Checks, label: string, leaves: readonly string[], reportable = leaves) {
     const state = new Map<string, string>();
-    const problems: string[] = [];
-    let finished = false, raced = false;
-    const expect = (holds: boolean, problem: string) => {
-        if (holds) return;
-        if (finished) checks.fail(problem);
-        else problems.push(problem);
-    };
+    const raced = new Set<string>();
+    let finished = false;
+    // A file or function holding one of the run's tests, which a failed build errors too.
+    const holdsLeaf = (id: string) => leaves.some((leaf) => leaf.startsWith(`${id}::`) || leaf.startsWith(`${id}(`));
     const result = (kind: string) => (id: string, message?: string) => {
-        expect(reportable.includes(id), `${label}: ${kind} result for ${id}, which the run didn't select`);
-        expect(!finished, `${label}: ${kind} after the run returned (${id})`);
-        expect(state.get(id) === undefined || state.get(id) === 'started', `${label}: second result for ${id}`);
-        raced ||= kind === 'errored' && linkRaced(message);
+        if (kind === 'errored' && linkRaced(message)) raced.add(id);
+        checks.expect(reportable.includes(id) || (raced.has(id) && holdsLeaf(id)), `${label}: ${kind} result for ${id}, which the run didn't select`);
+        checks.expect(!finished, `${label}: ${kind} after the run returned (${id})`);
+        checks.expect(state.get(id) === undefined || state.get(id) === 'started', `${label}: second result for ${id}`);
         state.set(id, kind === 'errored' ? `errored: ${String(message).split('\n').slice(0, 3).join(' | ')}` : kind);
     };
     const reporter: RunReporter = {
@@ -60,17 +58,13 @@ function checkedReporter(checks: Checks, label: string, leaves: readonly string[
         appendOutput() { }, coverage() { },
     };
     const check = (cancelled: boolean) => {
+        finished = true;
         for (const leaf of leaves) {
             const got = state.get(leaf);
-            expect(got !== 'started', `${label}: ${leaf} left without a result`);
-            if (!cancelled) expect(got === expectedOf(leaf), `${label}: ${leaf} expected ${expectedOf(leaf)}, got ${got}`);
+            checks.expect(got !== 'started', `${label}: ${leaf} left without a result`);
+            if (!cancelled && !raced.has(leaf)) checks.expect(got === expectedOf(leaf), `${label}: ${leaf} expected ${expectedOf(leaf)}, got ${got}`);
         }
-        finished = true;
-        if (raced) {
-            toleratedRuns++;
-        } else {
-            problems.forEach((problem) => { checks.fail(problem); });
-        }
+        if (!cancelled && raced.size > 0) toleratedRuns++;
     };
     return { reporter, check };
 }
