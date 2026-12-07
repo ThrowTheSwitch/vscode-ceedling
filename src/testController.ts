@@ -6,7 +6,7 @@ import { CeedlingEngine, type LayoutUpgrade } from './ceedlingEngine';
 import { type CoveragePlugin } from './coveragePlugins';
 import { coverageMode } from './coverageRun';
 import { loadFailureMessage } from './ceedlingProjectConfig';
-import { debugStartFailure, debugTarget, resolveLaunchConfig } from './debugLaunch';
+import { debugError, debugStartFailure, debugTarget, missingExecutableWarning, resolveLaunchConfig, tokenUnusedWarning, usesExecutableToken } from './debugLaunch';
 import { type CoverageReport, mergeCoverage } from './coberturaReport';
 import { type Logger } from './logger';
 import { ProblemMatcher } from './problemMatcher';
@@ -16,7 +16,7 @@ import { SingleFlight } from './singleFlight';
 import { filesInFolder, groupByFolder, type TestFolder } from './testFileHierarchy';
 import { type CeedlingFileNode, type CeedlingProjectNode, type CeedlingTestFunction, type CoverageOutcome, controllerLabel, coverageProfileLabel, type RunReporter } from './testModel';
 import { createRunReporter, type ReportMessage } from './testReporting';
-import { Debouncer, settingsChangeEffects, type SourceEvent, sourceEventEffect, watcherChanges } from './watchPolicy';
+import { Debouncer, settingsChangeEffects, type SourceEvent, sourceEventEffect, sourceWatches, watcherChanges } from './watchPolicy';
 
 // Names the launch configuration of one debug request, so its debug session can be told apart
 // from any other session VS Code starts meanwhile.
@@ -47,6 +47,8 @@ export class CeedlingTestController {
     // project directory's C sources.
     private readonly configurationWatchers = new Map<string, vscode.Disposable>();
     private readonly sourceWatchers = new Map<string, vscode.Disposable>();
+    // Launch configurations already warned of not naming the built executable, this session.
+    private readonly warnedTokenUnused = new Set<string>();
     private readonly editReparses = new Debouncer(EDIT_REPARSE_DELAY_MS);
 
     // What each item runs. A folder of the test file hierarchy runs each of its test files.
@@ -296,7 +298,7 @@ export class CeedlingTestController {
         if (this.disposed) {
             return;
         }
-        const projectDirectories = new Set(this.projects.map((p) => this.engine.getProjectAbsPath(p.projectKey)));
+        const sources = sourceWatches(this.projects.map((p) => ({ directory: this.engine.getProjectAbsPath(p.projectKey), extensions: this.engine.getSourceExtensions(p.projectKey) })));
         this.syncWatchers(this.configurationWatchers, configurationFiles,
             (file) => new vscode.RelativePattern(vscode.Uri.file(path.dirname(file)), path.basename(file)),
             (watcher, file) => {
@@ -306,8 +308,11 @@ export class CeedlingTestController {
                 };
                 return [watcher.onDidCreate(changed), watcher.onDidChange(changed), watcher.onDidDelete(changed)];
             });
-        this.syncWatchers(this.sourceWatchers, projectDirectories,
-            (directory) => new vscode.RelativePattern(vscode.Uri.file(directory), '**/*.c'),
+        this.syncWatchers(this.sourceWatchers, new Set(sources.keys()),
+            (key) => {
+                const { directory, glob } = sources.get(key) ?? { directory: key, glob: '' };
+                return new vscode.RelativePattern(vscode.Uri.file(directory), glob);
+            },
             (watcher) => {
                 const onSource = (event: SourceEvent) => (uri: vscode.Uri) => {
                     const effect = sourceEventEffect(event, {
@@ -586,6 +591,7 @@ export class CeedlingTestController {
     private async handleDebug(request: vscode.TestRunRequest, token: vscode.CancellationToken): Promise<void> {
         const run = this.ensureController().createTestRun(request);
         const listeners: vscode.Disposable[] = [];
+        let debugTargetId = 'the test file';
         try {
             const target = debugTarget(this.planFor(request));
             if (!target) {
@@ -593,6 +599,7 @@ export class CeedlingTestController {
                 return;
             }
             const { file } = target;
+            debugTargetId = file.id;
             if (target.severalFiles) {
                 vscode.window.showInformationMessage(`Debugging ${file.id} only. Ceedling debugs one test file at a time.`);
             }
@@ -605,11 +612,22 @@ export class CeedlingTestController {
             }
 
             const debugLaunchConfig = this.engine.getDebugLaunchConfig(file.projectKey);
-            const config = this.resolveLaunchConfig(debugLaunchConfig, executable.subpath);
+            const configurations = vscode.workspace.getConfiguration('launch', this.workspaceFolder.uri).get<vscode.DebugConfiguration[]>('configurations', []);
+            const config = this.resolveLaunchConfig(configurations, debugLaunchConfig, executable.subpath);
             if (!config) {
                 this.logger.warn(`handleDebug: no debug configuration named '${debugLaunchConfig}' in launch.json`);
                 vscode.window.showErrorMessage(`No debug configuration named '${debugLaunchConfig}' found in launch.json.`);
                 return;
+            }
+            // Each problem the extension can see is told now, before the debugger shows only its
+            // symptom. A configuration that never names the built executable is told once a session.
+            if (executable.missing !== undefined) {
+                void vscode.window.showWarningMessage(missingExecutableWarning(executable.missing));
+            }
+            if (!usesExecutableToken(configurations, debugLaunchConfig) && !this.warnedTokenUnused.has(debugLaunchConfig)) {
+                this.warnedTokenUnused.add(debugLaunchConfig);
+                this.logger.warn(`handleDebug: '${debugLaunchConfig}' doesn't use the debugTestExecutable token`);
+                void vscode.window.showWarningMessage(tokenUnusedWarning(debugLaunchConfig));
             }
 
             const requestId = crypto.randomUUID();
@@ -638,6 +656,7 @@ export class CeedlingTestController {
             await terminated;
         } catch (e) {
             this.logger.error(`Debug error: ${util.format(e)}`);
+            void vscode.window.showErrorMessage(debugError(debugTargetId, e));
         } finally {
             listeners.forEach((listener) => { listener.dispose(); });
             run.end();
@@ -660,10 +679,7 @@ export class CeedlingTestController {
     }
 
     // The named launch.json configuration, debugging the built test executable.
-    private resolveLaunchConfig(debugLaunchConfig: string, executableSubpath: string): vscode.DebugConfiguration | undefined {
-        const configurations = vscode.workspace
-            .getConfiguration('launch', this.workspaceFolder.uri)
-            .get<vscode.DebugConfiguration[]>('configurations', []);
+    private resolveLaunchConfig(configurations: readonly vscode.DebugConfiguration[], debugLaunchConfig: string, executableSubpath: string): vscode.DebugConfiguration | undefined {
         const config = resolveLaunchConfig(configurations, debugLaunchConfig, executableSubpath);
         this.logger.debug(config
             ? `resolveLaunchConfig: resolved '${debugLaunchConfig}' with executableSubpath='${executableSubpath}'`

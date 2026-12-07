@@ -1,5 +1,5 @@
 import * as assert from 'assert';
-import { debugStartFailure, debugTarget, resolveLaunchConfig } from '../../src/debugLaunch';
+import { debugError, debugStartFailure, debugTarget, missingExecutableWarning, resolveLaunchConfig, tokenUnusedWarning, usesExecutableToken } from '../../src/debugLaunch';
 import { type RunPlanEntry } from '../../src/runPlan';
 import { type CeedlingFileNode } from '../../src/testModel';
 
@@ -84,5 +84,34 @@ suite('debugStartFailure', () => {
 
     test('with the executable in place, points to the launch configuration', () => {
         assert.strictEqual(debugStartFailure('dbg', undefined), "The debugger could not be started with 'dbg'. Check that configuration in launch.json.");
+    });
+});
+
+// Each debugging problem is told when it's known, before the debugger shows its own symptom.
+suite('debugging notices', () => {
+    const TOKEN = '${command:ceedlingExplorer.debugTestExecutable}';
+
+    test('a missing executable is named before the debugger starts', () => {
+        assert.strictEqual(missingExecutableWarning('/ws/build/test/out/test/test_calc/_t_/test_calc.out'),
+            'The build left no test executable at /ws/build/test/out/test/test_calc/_t_/test_calc.out, where the extension expected it. The debugger will likely fail to start.');
+    });
+
+    test("a configuration uses the token anywhere in it, at any depth", () => {
+        const configurations = [
+            { name: 'program', program: `\${workspaceFolder}/build/test/out/${TOKEN}` },
+            { name: 'nested', setupCommands: [{ text: `file ${TOKEN}` }] },
+            { name: 'none', program: '${workspaceFolder}/build/test/out/test_calc.out', args: ['x'], port: 3333, extra: null },
+        ];
+        assert.deepStrictEqual(['program', 'nested', 'none', 'missing'].map((name) => usesExecutableToken(configurations, name)), [true, true, false, false]);
+    });
+
+    test('a configuration without the token is named, with what it debugs instead', () => {
+        assert.strictEqual(tokenUnusedWarning('ceedling'),
+            "Launch configuration 'ceedling' doesn't use ${command:ceedlingExplorer.debugTestExecutable}, so it debugs whatever its program names, not the test executable the build just produced.");
+    });
+
+    test("an unexpected error is shown with its message, and the log named", () => {
+        assert.strictEqual(debugError('test/test_calc.c', new Error('boom')), "Debugging test/test_calc.c failed: boom. The Ceedling Explorer log has the details.");
+        assert.strictEqual(debugError('test/test_calc.c', 'plain'), "Debugging test/test_calc.c failed: plain. The Ceedling Explorer log has the details.");
     });
 });

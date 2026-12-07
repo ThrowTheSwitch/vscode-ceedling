@@ -1,11 +1,13 @@
 // What a Testing view debug request debugs, and the launch configuration that debugs it. It has
 // no `vscode` dependency. The controller starts the debug session.
 
+import util from 'util';
 import { type RunPlanEntry } from './runPlan';
 import { type CeedlingFileNode } from './testModel';
 
 // The launch.json token that stands for the built test executable, relative to Ceedling's test
 // output directory.
+const EXECUTABLE_TOKEN_TEXT = '${command:ceedlingExplorer.debugTestExecutable}';
 const EXECUTABLE_TOKEN = /\$\{command:ceedlingExplorer\.debugTestExecutable\}/g;
 
 // Ceedling builds a whole test file into one executable, so a request covering several files
@@ -53,4 +55,28 @@ export function debugStartFailure(configName: string, missing: string | undefine
     return missing === undefined
         ? `${failed} Check that configuration in launch.json.`
         : `${failed} No test executable exists at ${missing}, where the extension expected the build to leave it.`;
+}
+
+// What a debug build left missing, told before the debugger starts, since a debugger reports only
+// that its program doesn't exist, if it reports anything.
+export function missingExecutableWarning(missing: string): string {
+    return `The build left no test executable at ${missing}, where the extension expected it. The debugger will likely fail to start.`;
+}
+
+// Whether the named configuration names the built executable anywhere, through the token. One that
+// doesn't debugs whatever its own program names, which may be stale or another test's.
+export function usesExecutableToken(configurations: readonly { name: string }[], name: string): boolean {
+    const uses = (value: unknown): boolean => typeof value === 'string' ? value.includes(EXECUTABLE_TOKEN_TEXT)
+        : typeof value === 'object' && value !== null && Object.values(value).some(uses);
+    return uses(configurations.find((c) => c.name === name));
+}
+
+export function tokenUnusedWarning(configName: string): string {
+    return `Launch configuration '${configName}' doesn't use ${EXECUTABLE_TOKEN_TEXT}, so it debugs whatever its program names, not the test executable the build just produced.`;
+}
+
+// An unexpected failure while debugging, shown as well as logged, so it is never silent.
+export function debugError(fileId: string, error: unknown): string {
+    const message = error instanceof Error ? error.message : util.format(error);
+    return `Debugging ${fileId} failed: ${message}. The Ceedling Explorer log has the details.`;
 }
