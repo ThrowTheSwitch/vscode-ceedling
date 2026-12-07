@@ -36,3 +36,7 @@ This document lists the problems currently known, grouped by the Ceedling versio
 ## Ceedling versions before 1.2.0
 
 1. A parametrized test whose arguments contain `<` or `&` (e.g. `TEST_CASE(1 < 2)`) makes every test in its file show an error. Ceedling before 1.2.0 writes these characters unescaped into its XML test report, and the extension cannot read the malformed report. Ceedling 1.2.0 fixes this.
+
+## Ceedling versions before 1.1.0
+
+1. With `:project` ↳ `:compile_threads` or `:test_threads` above 1, e.g. `:auto`, a build now and then fails to link a test with an `undefined reference` to a function from one of the project’s own source files, though nothing changed. Every test in that build then shows the linker’s error. Ceedling before 1.1.0 can build its list of source files incompletely while building several tests at once, so a test links without a source it uses. Running the tests again usually succeeds. Setting both to 1 in `project.yml` avoids it, since a mixin can’t override them before 1.1.0. Ceedling 1.1.0 fixes this ([Ceedling PR #1126](https://github.com/ThrowTheSwitch/Ceedling/pull/1126)).
