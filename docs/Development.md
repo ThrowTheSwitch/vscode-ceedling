@@ -40,6 +40,32 @@ The unit tests compile into `out-test/`, apart from the extension bundle in `out
 - The coverage table appears in the job’s summary.
 - The full HTML report downloads as the `coverage-report` artifact.
 
+### Mutation testing
+
+Mutation testing checks that the unit tests check what they run. Coverage shows only that a test ran a line. [StrykerJS](https://stryker-mutator.io/) instead changes the source one small way at a time, e.g. `<` to `<=` or a string to `""`, and runs the tests against each change, a mutant. A test that fails kills the mutant. A mutant no test kills survives, and marks code the tests run without checking its result. It runs locally only, in the sidecar, and never in CI, since a full run takes far longer than the tests.
+
+[`stryker.config.mjs`](../stryker.config.mjs) configures it, with a comment on each setting.
+- **The test run.** Stryker mutates `src/`, compiles every mutant at once with `tsc -p test.tsconfig.json`, and runs the unit tests with Mocha, as `npm run test:unit` does. Each test run switches on one mutant, and runs only the tests that reach it. A mutant in code that runs as a module loads reaches every test.
+- **The type check.** The TypeScript checker discards a mutant that wouldn’t compile, so a survivor is never a type error the compiler would catch.
+- **Incremental runs.** Stryker keeps each run’s results in `reports/stryker-incremental.json`, and reruns only mutants whose code or tests changed since. `reports/` and Stryker’s `.stryker-tmp/` sandboxes are gitignored.
+
+Run it on the files a change touches. A few files take minutes, and all of `src/` far longer.
+
+```sh
+just mutate                                   # all of src/
+just mutate src/buildLayout.ts                # one file
+just mutate src/ceedlingEngine.ts:358-380     # lines 358 to 380 of a file
+just mutate src/parsedXml.ts --force          # rerun every mutant, ignoring the incremental results
+```
+
+`just mutate` passes each argument starting with `--` to `stryker run`, and joins the others into its `--mutate` list. A flag’s value therefore joins it with `=`, e.g. `--concurrency=4`, since a separate word would read as a file. It prints each surviving mutant with the tests that ran it, then a score per file. `reports/mutation/mutation.html` shows each file with its mutants in place.
+
+A change’s new and changed code should leave no survivor. Kill each with a test, or, for a mutant no test could tell apart, an equivalent mutant, mark it where it occurs. The comment disables the named mutators on the next line only, so a line with one equivalent mutant and others worth killing is split first. Prefer removing the code that makes a mutant equivalent, such as a redundant check, to marking it.
+
+```ts
+// Stryker disable next-line <mutator>: <reason>
+```
+
 ## 2. Architecture
 
 The extension connects Ceedling’s command line to VS Code’s native Testing API. A thin layer of VS Code adapters (`main.ts`, `testController.ts`, `problemMatcher.ts`, `logger.ts`) wires a pure, unit-tested core to the editor. Ceedling resolves the configuration, builds and runs the tests, and writes the reports the core reads.
@@ -219,7 +245,7 @@ The probes run Ceedling alone, without the engine, to show the Ceedling behavior
 ### On a new Ceedling release
 
 Each new Ceedling release needs these checks before the extension supports it, since discovery skips the engine’s locks on every release from 1.2.1.
-1. Run `just validate <version>`, then `just validate <version> probe:syscalls` and `just validate <version> probe:overlap`. Before the release is published, run `CEEDLING_GEM=<path> just validate-matrix` instead. It runs every check on the gem, and every older launcher against it.
+1. Run `just validate <version>`, then `just validate <version> probe:syscalls` and `just validate <version> probe:overlap`. Until its image is published, run `CEEDLING_GEM=<path> just validate-matrix` instead, with the release’s gem, e.g. from `gem fetch ceedling -v <version>`. It runs every check on the gem, and every older launcher against it.
 2. `probe:syscalls` must show no writes under `build/`, nor any outside `/dev`, `/proc`, and `/tmp`. `probe:overlap` must show `clobber` leaving no files outside `build/vendor/`, and the next build recompiling every file.
    With a Bullseye installer and license at hand, also run `just validate-bullseye <version> <installer>`. A release changing the Bullseye plugin needs its fixtures recaptured too, with `capture-bullseye.sh`.
 3. To confirm the validation still catches a broken gate, temporarily make `discovering()` in `ceedlingEngine.ts` always skip the locks. Then `just validate 1.2.0 latency` must fail, as must `just validate <newest> mixed`. `stress --shared-build-root` may still pass, since the overlap rarely corrupts a build.
@@ -325,6 +351,7 @@ There are two modes.
 | `just test` | Runs the unit suite, then the integration suite, headless via Xvfb |
 | `just lint` | Reports lint findings |
 | `just coverage` | Runs the unit suite with coverage, writing `coverage/index.html` |
+| `just mutate [files] [--flags]` | Mutation-tests the unit suite over `src/` or the files named, writing `reports/mutation/mutation.html`. See [Mutation testing](#mutation-testing) |
 | `just validate <version> [suite]` | Runs the validation suites against a real Ceedling release, from the host. See [Section 5](#5-validation-against-real-ceedling) |
 | `just validate-matrix [seconds]` | Runs every validation suite and probe on each version in `MATRIX`, from the host. See [Section 5](#5-validation-against-real-ceedling) |
 | `just validate-bullseye <version> <installer>` | Runs the `bullseye` suite against a real Ceedling release, installing Bullseye for the run. Requires `BULLSEYE_LICENSE_KEY`. See [Bullseye](#bullseye) |

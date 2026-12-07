@@ -38,17 +38,22 @@ Each debugging message names what to fix.
 
 - **“Start debugging from a test’s debug icon in the Testing view …”** The configuration was started with F5 or from the _Run and Debug_ view. Only a test’s debug button supplies the test executable. See [Debugging][debugging].
 - **“No debug configuration named '…' found in launch.json.”** The project’s `debugLaunchConfig` doesn’t match any configuration’s `"name"`. A project that names none needs a configuration named `ceedling`.
-- **“The debugger could not be started with '…'.”** VS Code rejected the configuration. Check that its `type` names an installed debugger extension, and that its debugger’s path exists.
+- **“The build left no test executable at …, where the extension expected it.”** The build succeeded, but no executable sits where the extension looked. Look beneath the project’s `build/test/out/` for the executable Ceedling built. If it sits elsewhere, report a bug with both paths and your Ceedling version.
+- **“Launch configuration '…' names …, which doesn't exist. The build left the test executable at ….”** The configuration’s path to the executable misses where the build put it. Compare the two paths. Usually the configuration’s fixed part, such as `build/`, differs from the project’s `:project` ↳ `:build_root`, or from the project’s directory within the workspace folder.
+- **“Launch configuration '…' doesn't use ${command:ceedlingExplorer.debugTestExecutable} …”** The configuration doesn’t name the token, so it may debug a stale executable or another test’s. Use the token in its `program`. See [Debugging][debugging].
+- **“The debugger could not be started with '…', likely because the test executable is missing …”** The debugger failed on the missing executable. See “The build left no test executable …” above.
+- **“The debugger could not be started with '…'. Check that configuration in launch.json.”** VS Code rejected the configuration. Check that its `type` names an installed debugger extension, and that its debugger’s path exists.
+- **“Debugging … failed: …. The Ceedling Explorer log has the details.”** Something unexpected stopped debugging. The _Ceedling Explorer_ output channel logs the error in full. Report it as a bug with that log.
 
 ## Coverage shows nothing
 
 A coverage run that shows no coverage says why. Each reason is notified once a session, and every run logs it and notes it in the _Test Results_ panel. [Code Coverage][no-coverage] lists each reason and its fix.
 
-## After a Ceedling upgrade
+## After a Ceedling upgrade or downgrade
 
-Upgrading the installed Ceedling gem needs a refresh of the _Testing_ view, so the extension checks the version again. A change to a project’s `vendor/ceedling` refreshes it by itself.
+Changing the installed Ceedling gem needs a refresh of the _Testing_ view, so the extension checks the version again. A change to a project’s `vendor/ceedling` refreshes it by itself.
 
-From Ceedling 1.2.2, each test builds in a new place. After an upgrade from 1.2.0 or 1.2.1, the extension offers to clobber the project’s old build output. After an upgrade from an earlier release, clobber once with the _Testing_ view’s Clobber button.
+Clobber the project after any change of release, with the _Testing_ view’s Clobber button, as for any Ceedling project. Another release’s build output otherwise lingers, and a later build or coverage report can read it. [Upgrade Ceedling][upgrade] covers the whole change.
 
 A log warning that a project “runs Ceedling … from another installation” means its launcher can’t tell the other installation’s release. Launchers before 1.2.2 can’t ([Ceedling#1365][ceedling-1365]). Everything still works, though discovery waits for runs to finish. Upgrading the installed Ceedling to 1.2.2 or later removes the warning.
 
@@ -69,5 +74,6 @@ Open problems are listed by Ceedling version in the [Known Issues][known-issues]
 [debugging]: manual/debugging.md
 [no-coverage]: manual/code-coverage/index.md#when-no-coverage-appears
 [ceedling-1365]: https://github.com/ThrowTheSwitch/Ceedling/issues/1365
+[upgrade]: howto/upgrade-ceedling.md
 
 <br/><br/>

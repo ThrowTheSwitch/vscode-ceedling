@@ -7,7 +7,7 @@ The extension brings a Ceedling project’s tests into VS Code’s built-in _Tes
 The extension needs a recent VS Code and Ceedling 1.0.0 or later.
 
 - **VS Code** 1.88.0 or later. That release added the test coverage views that _Run with Coverage_ uses.
-- **Ceedling** 1.0.0 or later. Ceedling 1.0.0 through 1.2.2 are supported. The [Ceedling documentation][ceedling-docs] covers installing it.
+- **Ceedling** 1.0.0 or later. Ceedling 1.0.0 through 1.2.3 are supported. The [Ceedling documentation][ceedling-docs] covers installing it.
 - **Code coverage** also needs one of Ceedling’s coverage plugins: gcov, with a report tool, or Bullseye, with a licensed installation. See [Code Coverage][coverage].
 - **Debugging** needs a debugger extension, such as Microsoft’s C/C++ extension, and a `launch.json` configuration. See [Debugging][debugging].
 

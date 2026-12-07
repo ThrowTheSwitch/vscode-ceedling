@@ -40,7 +40,8 @@ This document is the terse, itemized record of what changed in each release. Its
   * Debugging finds the executable wherever the build wrote it, even when an installed Ceedling before 1.2.2 misreports the version of the Ceedling a project runs.
   * With Ceedling 1.2.2 installed, a project running its own Ceedling of a different version uses that version’s features ([Ceedling#1365](https://github.com/ThrowTheSwitch/Ceedling/issues/1365)). That Ceedling may be vendored in `vendor/ceedling`, or selected by `WHICH_CEEDLING` or by `:project` ↳ `:which_ceedling` in `project.yml` or a mixin.
   * With Ceedling 1.2.2 installed, the _Testing_ view updates during a long run even right after an edit to `project.yml` or a mixin file, for a project running Ceedling 1.2.1 or later.
-  * The first build after upgrading to Ceedling 1.2.2 from 1.2.0 or 1.2.1 offers to clobber the project, removing what the old build layout left. With `ceedlingExplorer.coverageResetsCounters` off, coverage counts the old layout’s counters until then.
+* Support for Ceedling 1.2.3. Debugging and coverage find each test’s build in its layout, which places it in a `_t_` directory of its own beneath the test’s path from the project root ([#45](https://github.com/ThrowTheSwitch/vscode-ceedling/issues/45)).
+* When Ceedling’s first build after an upgrade or downgrade warns that it found an earlier build layout, the extension offers to clobber the project. Clobber after every change of Ceedling release regardless, as for any Ceedling project. See [Upgrade Ceedling](https://docs.throwtheswitch.org/vscode-ceedling/latest/howto/upgrade-ceedling/).
 * A project that fails to load shows Ceedling’s own `EXCEPTION` message, e.g. why the installed Ceedling can’t run the project’s own.
 * The `report_tests_log_factory` plugin’s `cppunit` report, which this extension reads results from, is now enabled automatically by a bundled [mixin](https://docs.throwtheswitch.org/vscode-ceedling/latest/manual/configuration/#mixins). Enabling it in `project.yml` is no longer required.
 * `ceedlingExplorer.projects[].path` may name a `.yaml` project file, as a mixin may. Either extension may be in any letter case.
@@ -80,6 +81,9 @@ This document is the terse, itemized record of what changed in each release. Its
 * An unexpected discovery failure now shows its message in the notification, without a stack trace. The log keeps the stack.
 * A `ceedlingExplorer.projects` entry without a `debugLaunchConfig` debugs with the launch configuration named `ceedling`, as a folder without entries does. It used to look for one named `undefined`, and VS Code’s settings editor flagged the entry.
 * A crashed test’s gdb log, from Ceedling 1.1.0 and later with `:use_backtrace:` ⇒ `:gdb`, appears as a link in its failure message. The run’s output that follows the message used to hide it.
+* Debugging a test in a project that sets its own executable extension, e.g. `:extension` ↳ `:executable: .elf`, now finds the executable with Ceedling 1.2.0 and later ([#45](https://github.com/ThrowTheSwitch/vscode-ceedling/issues/45)). The extension used to look for a `.exe` or `.out` file instead.
+* Debugging now tells you of each problem the extension can see before the debugger starts. A warning names a test executable missing where the extension expected it, a launch configuration path to the executable that names no file, e.g. a `program` whose `build/` misses the project’s build root, and a launch configuration that never uses `${command:ceedlingExplorer.debugTestExecutable}`. An unexpected failure shows an error instead of only a log entry. A debugger that can’t start no longer points to `ceedlingExplorer.projects`.
+* A project whose test files have another source extension in `:extension` ↳ `:source`, e.g. `.cpp`, now refreshes the _Testing_ view when one is added or removed, and reparses one changed outside the editor. Its pretty label drops that extension too.
 
 ## 👋 Removed
 

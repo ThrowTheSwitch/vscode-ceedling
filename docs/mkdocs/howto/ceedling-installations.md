@@ -79,9 +79,9 @@ The extension checks each project’s Ceedling when it discovers the project. So
 
 - **A changed `vendor/ceedling`**, `project.yml`, or mixin file rediscovers the folder’s projects.
 - **A changed discovery setting**, such as `ceedlingExplorer.ceedlingCommand`, rediscovers them too. Settings that only shape runs, such as `ceedlingExplorer.testCommandArgs`, take effect with the next run.
-- **An upgraded gem** needs a refresh. Choose the _Testing_ view’s refresh button, so the extension checks the version again.
+- **A changed gem**, upgraded or downgraded, needs a refresh. Choose the _Testing_ view’s refresh button, so the extension checks the version again.
 
-[Upgrade Ceedling][upgrade] covers the rest of an upgrade.
+[Upgrade Ceedling][upgrade] covers the rest of a change of release, including the clobber every change needs.
 
 [upgrade]: upgrade-ceedling.md
 

@@ -98,12 +98,13 @@ Running a folder runs each test file beneath it, one file at a time, in the orde
 
 The _Testing_ view’s toolbar has Clean and Clobber buttons. They run `ceedling clean` and `ceedling clobber` in every Ceedling project in the workspace. Each project’s command waits for any Ceedling build under way in that project to finish. [Configuration][commands] lists their command IDs, for keyboard shortcuts.
 
-## After upgrading Ceedling
+## After changing Ceedling releases
 
-Ceedling 1.2.2 builds each test in a new place, and an earlier release’s build output stays until a clobber. After an upgrade from Ceedling 1.2.0 or 1.2.1, the first build offers to clobber the project. Accepting it clobbers once the runs under way finish. After an upgrade from an earlier release, clobber once with the toolbar button. The [Known Issues][known-issues] list the cases where no offer appears.
+Clobber each project with the toolbar button after any upgrade or downgrade of its Ceedling, as for any Ceedling project. Another release’s build output stays until a clobber, and a later build or report can read it. When the new release’s first build warns that it found an earlier build layout, the extension also offers to clobber the project. Accepting it clobbers once the runs under way finish. [Upgrade Ceedling][upgrade] covers the whole change.
 
 [debugging]: debugging.md
 [projects]: configuration.md#ceedlingexplorerprojects
+[upgrade]: ../howto/upgrade-ceedling.md
 [project-labels]: #project-labels
 [test-args]: configuration.md#ceedlingexplorertestcommandargs
 [coverage-runs]: code-coverage/index.md#how-coverage-runs-work
@@ -113,6 +114,5 @@ Ceedling 1.2.2 builds each test in a new place, and an earlier release’s build
 [pretty-file]: configuration.md#ceedlingexplorerprettytestfilelabel
 [hierarchy]: configuration.md#ceedlingexplorertestfilehierarchy
 [commands]: configuration.md#commands
-[known-issues]: https://github.com/ThrowTheSwitch/vscode-ceedling/blob/master/docs/KnownIssues.md
 
 <br/><br/>
