@@ -118,6 +118,8 @@ suite('buildFileLabelRegex / buildTestLabelRegex', () => {
         assert.deepStrictEqual(['test/test_a.c', 'test/test_b.cpp', 'test/test_c.cxx', 'test/test_dxc'].map((f) => regex.exec(f)?.[1]), ['a', 'b', undefined, undefined]);
         assert.strictEqual(buildFileLabelRegex('test_', ['.c+']).exec('test/test_e.c+')?.[1], 'e');
         assert.strictEqual(buildFileLabelRegex('test_', []).exec('test/test_f.c'), null);
+        // A label is only shown, so it ignores case, as Windows does.
+        assert.strictEqual(buildFileLabelRegex('test_', ['.c']).exec('test/TEST_G.C')?.[1], 'G');
     });
 
     test('buildFileLabelRegex labels a file at the project root and one under backslashes', () => {

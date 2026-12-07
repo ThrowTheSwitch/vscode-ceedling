@@ -26,13 +26,9 @@ export function debugTarget(plan: readonly RunPlanEntry[]): { file: CeedlingFile
 
 // A copy of the named configuration with the executable's path spliced into every occurrence of
 // the token. VS Code never resolves the token itself, so debugging doesn't depend on when it
-// would. undefined when launch.json has no configuration of that name.
+// would. undefined when launch.json has no configuration of that name, as splicing it leaves it.
 export function resolveLaunchConfig<Config extends { name: string }>(configurations: readonly Config[], name: string, executableSubpath: string): Config | undefined {
-    const found = configurations.find((c) => c.name === name);
-    if (!found) {
-        return undefined;
-    }
-    return splice(found, executableSubpath) as Config;
+    return splice(configurations.find((c) => c.name === name), executableSubpath) as Config | undefined;
 }
 
 // A deep copy with the token replaced in every string. Replacing within strings, rather than in

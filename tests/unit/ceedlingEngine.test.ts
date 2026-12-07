@@ -1526,6 +1526,19 @@ suite('CeedlingEngine for watchers and editing', () => {
         assert.deepStrictEqual(['c:\\ws\\test\\Test_A.CPP', 'c:\\ws\\test\\test_b.c'].map((f) => engine.mayBeTestFile(f)), [true, false]);
     });
 
+    // A file is judged by the project holding it, whatever another project collects.
+    test('a new file may be a test file of any one of the projects', async () => {
+        const world = new FakeCeedling();
+        const settings = { projects: [{ path: 'a', debugLaunchConfig: 'dbg' }, { path: 'b', debugLaunchConfig: 'dbg' }] };
+        for (const dir of ['a', 'b']) {
+            world.directories.add(`${WS}/${dir}`);
+            world.write(`${WS}/${dir}/project.yml`, ':project: {}\n');
+        }
+        const engine = makeEngine(world, { settings });
+        await engine.discover();
+        assert.deepStrictEqual([`${WS}/a/test/test_x.c`, `${WS}/b/test/test_x.c`, `${WS}/c/test/test_x.c`].map((f) => engine.mayBeTestFile(f)), [true, true, false]);
+    });
+
     test("a new file without any of the project's source extensions is no test file", async () => {
         const world = new FakeCeedling();
         world.resolvedConfig = `:extension:\n  :source:\n  - ".cpp"\n${world.resolvedConfig}`;

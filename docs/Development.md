@@ -47,7 +47,7 @@ Mutation testing checks that the unit tests check what they run. Coverage shows 
 [`stryker.config.mjs`](../stryker.config.mjs) configures it, with a comment on each setting.
 - **The test run.** Stryker mutates `src/`, compiles every mutant at once with `tsc -p test.tsconfig.json`, and runs the unit tests with Mocha, as `npm run test:unit` does. Each test run switches on one mutant, and runs only the tests that reach it. A mutant in code that runs as a module loads reaches every test.
 - **The type check.** The TypeScript checker discards a mutant that wouldn’t compile, so a survivor is never a type error the compiler would catch.
-- **Incremental runs.** Stryker keeps each run’s results in `reports/stryker-incremental.json`, and reruns only mutants whose code or tests changed since. `reports/` and Stryker’s `.stryker-tmp/` sandboxes are gitignored.
+- **Incremental runs.** Stryker keeps each run’s results in `reports/stryker-incremental.json`, and reruns only mutants whose code or tests changed since. It can reuse a stale result for a static mutant, one in code that runs as a module loads, so confirm such a survivor with `--force` on its file. `reports/` and Stryker’s `.stryker-tmp/` sandboxes are gitignored.
 
 Run it on the files a change touches. A few files take minutes, and all of `src/` far longer.
 

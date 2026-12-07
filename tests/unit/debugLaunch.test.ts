@@ -70,6 +70,10 @@ suite('resolveLaunchConfig', () => {
         assert.strictEqual(gdb.args[0], TOKEN);
     });
 
+    test('a string naming the token twice has both replaced', () => {
+        assert.deepStrictEqual(resolveLaunchConfig([{ name: 'twice', args: [`${TOKEN} ${TOKEN}`] }], 'twice', 'x/x.out')?.args, ['x/x.out x/x.out']);
+    });
+
     test('a path with backslashes, quotes, or replacement patterns arrives intact', () => {
         const subpath = 'unit\\test "odd" $& $1/test.exe';
         assert.deepStrictEqual(resolveLaunchConfig(configurations, 'gdb', subpath)?.args, [subpath, '--flag']);
@@ -151,6 +155,13 @@ suite('debugNotices', () => {
         ]);
     });
 
+    // With no executable to compare a path with, the missing executable alone is told.
+    test("a missing executable is told alone, without the configuration's absent paths", () => {
+        assert.deepStrictEqual(debugNotices({ ...base, missing: true, absentPrograms: ['/ws/build/x.out'] }), [
+            'The build left no test executable at /ws/out/test/out/test/test_calc/_t_/test_calc.out, where the extension expected it. The debugger will likely fail to start.',
+        ]);
+    });
+
     // A hand-written prefix that misses the project's build root is the commonest path problem.
     test('a path the configuration gives that holds no file is named beside the executable the build left', () => {
         assert.deepStrictEqual(debugNotices({ ...base, absentPrograms: ['/ws/build/test/out/test/test_calc/_t_/test_calc.out'] }), [
@@ -163,5 +174,6 @@ suite('debugError', () => {
     test('an unexpected error is shown with its message, and the log named', () => {
         assert.strictEqual(debugError('test/test_calc.c', new Error('boom')), 'Debugging test/test_calc.c failed: boom. The Ceedling Explorer log has the details.');
         assert.strictEqual(debugError('test/test_calc.c', 'plain.'), 'Debugging test/test_calc.c failed: plain. The Ceedling Explorer log has the details.');
+        assert.strictEqual(debugError('test/test_calc.c', new Error('no file x.out.')), 'Debugging test/test_calc.c failed: no file x.out. The Ceedling Explorer log has the details.');
     });
 });

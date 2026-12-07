@@ -672,7 +672,7 @@ export class CeedlingEngine {
             if (scope.kind === 'file' && scope.recount === true && this.resetsCounters()) {
                 // An unknown release's counters may sit in any layout's place.
                 const place = (f: CeedlingFileNode, layout?: TestBuildLayout) => projectBuildName(project, f.id, this.platform, layout);
-                const places = ownOrUnclaimed(scope.file, project.files, place, this.releaseKnown(project, project, project.state), { directories: true, key: (p) => pathKey(p, this.platform) });
+                const places = ownOrUnclaimed(scope.file, project.files, place, this.releaseKnown(project, project, project.state), (p) => pathKey(p, this.platform));
                 await clearTestCounters(this.io, project, mode.plugin, places, otherPlaces(scope.file, project.files, place));
             }
         }
@@ -723,7 +723,7 @@ export class CeedlingEngine {
     // layout's place counts, unless it is another test file's own. See releaseKnown().
     private executableCandidates(project: LoadedProject, file: CeedlingFileNode): Candidates {
         return ownOrUnclaimed(file, project.files, (f, layout) => executablePlace(project, f.id, this.platform, layout), this.releaseKnown(project, project, project.state),
-            { directories: false, key: (p) => pathKey(p, this.platform) });
+            (p) => pathKey(p, this.platform));
     }
 
     private releaseKnown(project: CeedlingProject, ceedling: ProjectCeedling, state: ProjectState | undefined): boolean {
