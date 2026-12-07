@@ -20,7 +20,7 @@ import yaml from 'js-yaml';
 import os from 'os';
 import util from 'util';
 import { type BuildOutcome, reportOf, reportResults, transcriptOf } from './buildReporting';
-import { buildPath, type Candidates, chooseExecutable, cppunitReportPaths, executablePlace, ownOrUnclaimed, projectBuildName, TEST_OUTPUT } from './buildLayout';
+import { buildPath, type Candidates, chooseExecutable, cppunitReportPaths, executablePlace, otherPlaces, ownOrUnclaimed, projectBuildName, TEST_OUTPUT, type TestBuildLayout } from './buildLayout';
 import { buildProjectArgs, DEBUG_VERBOSITY, taskArgs } from './ceedlingCommandLine';
 import {
     detectLayoutUpgrade,
@@ -85,9 +85,9 @@ export type EngineDeps = {
 export type LayoutUpgrade = { projectKey: string, message: string };
 
 // What a debug build leaves to debug: the executable's path under Ceedling's test output
-// directory, e.g. `test/test_foo/_t_/test_foo.out`, and, where none exists, the whole path the
-// extension expected it at.
-export type DebugExecutable = { subpath: string, missing?: string };
+// directory, e.g. `test/test_foo/_t_/test_foo.out`, its whole path, and whether none exists there,
+// where the extension expected it.
+export type DebugExecutable = { subpath: string, absPath: string, missing: boolean };
 
 // What a discovery command found, or Ceedling's exception when it failed, if it gave one.
 type Found<T> = { found: T } | { failed: string | undefined };
@@ -231,8 +231,10 @@ export class CeedlingEngine {
     // `ceedling files:test` decides for certain.
     mayBeTestFile(absPath: string): boolean {
         const fileName = this.paths.basename(absPath);
+        // Ruby's Dir.glob folds case on Windows, as pathKey does.
+        const key = (text: string) => pathKey(text, this.platform);
         return [...this.projects.values()].some((project) => pathInProject(absPath, project.absPath, this.paths) !== undefined
-            && fileName.startsWith(project.state.testFilePrefix) && project.state.sourceExtensions.some((extension) => fileName.endsWith(extension)));
+            && key(fileName).startsWith(key(project.state.testFilePrefix)) && project.state.sourceExtensions.some((extension) => key(fileName).endsWith(key(extension))));
     }
 
     // Reparses one discovered test file without running Ceedling, from `source` (e.g. an unsaved
@@ -669,8 +671,9 @@ export class CeedlingEngine {
             }
             if (scope.kind === 'file' && scope.recount === true && this.resetsCounters()) {
                 // An unknown release's counters may sit in any layout's place.
-                const places = ownOrUnclaimed(scope.file, project.files, (f, layout) => projectBuildName(project, f.id, this.platform, layout), this.releaseKnown(project, project, project.state));
-                await clearTestCounters(this.io, project, mode.plugin, places);
+                const place = (f: CeedlingFileNode, layout?: TestBuildLayout) => projectBuildName(project, f.id, this.platform, layout);
+                const places = ownOrUnclaimed(scope.file, project.files, place, this.releaseKnown(project, project, project.state), { directories: true, key: (p) => pathKey(p, this.platform) });
+                await clearTestCounters(this.io, project, mode.plugin, places, otherPlaces(scope.file, project.files, place));
             }
         }
         // Delta builds reuse cached results unless told to rerun, while compilation stays
@@ -719,7 +722,8 @@ export class CeedlingEngine {
     // layout first. A release known exactly says where. Otherwise it may be any release, so each
     // layout's place counts, unless it is another test file's own. See releaseKnown().
     private executableCandidates(project: LoadedProject, file: CeedlingFileNode): Candidates {
-        return ownOrUnclaimed(file, project.files, (f, layout) => executablePlace(project, f.id, this.platform, layout), this.releaseKnown(project, project, project.state));
+        return ownOrUnclaimed(file, project.files, (f, layout) => executablePlace(project, f.id, this.platform, layout), this.releaseKnown(project, project, project.state),
+            { directories: false, key: (p) => pathKey(p, this.platform) });
     }
 
     private releaseKnown(project: CeedlingProject, ceedling: ProjectCeedling, state: ProjectState | undefined): boolean {
@@ -737,12 +741,13 @@ export class CeedlingEngine {
         const outputDirectory = buildPath(project, this.paths, TEST_OUTPUT);
         if (!found) {
             this.logger.warn(`executableSubpath: no built executable for '${file.id}' at '${candidates[0]}' under ${outputDirectory}`);
-            return { subpath: candidates[0], missing: this.paths.resolve(outputDirectory, candidates[0]) };
+            return { subpath: candidates[0], absPath: this.paths.resolve(outputDirectory, candidates[0]), missing: true };
         }
         if (chosen > 0) {
             this.logger.warn(`executableSubpath: '${file.id}' built at '${candidates[chosen]}', not at '${candidates[0]}', where Ceedling ${project.release} would build it`);
         }
-        return { subpath: candidates[chosen] ?? candidates[0] };
+        const subpath = candidates[chosen] ?? candidates[0];
+        return { subpath, absPath: this.paths.resolve(outputDirectory, subpath), missing: false };
     }
 
     // The configured shell, or undefined for the platform's default.

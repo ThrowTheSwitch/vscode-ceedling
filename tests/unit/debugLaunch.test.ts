@@ -1,5 +1,6 @@
 import * as assert from 'assert';
-import { debugError, debugStartFailure, debugTarget, missingExecutableWarning, resolveLaunchConfig, tokenUnusedWarning, usesExecutableToken } from '../../src/debugLaunch';
+import path from 'path';
+import { debugError, debugNotices, debugStartFailure, debugTarget, programPaths, resolveLaunchConfig, usesExecutableToken } from '../../src/debugLaunch';
 import { type RunPlanEntry } from '../../src/runPlan';
 import { type CeedlingFileNode } from '../../src/testModel';
 
@@ -75,28 +76,22 @@ suite('resolveLaunchConfig', () => {
     });
 });
 
-// A launch configuration whose program names a missing file is the likeliest failure (#45).
+// A debugger refused to start. A missing executable, already warned of, is the likeliest cause (#45).
 suite('debugStartFailure', () => {
-    test('names the executable the build left missing, where the extension expected it', () => {
-        assert.strictEqual(debugStartFailure('dbg', '/ws/build/test/out/test/test_calc/_t_/test_calc.out'),
-            "The debugger could not be started with 'dbg'. No test executable exists at /ws/build/test/out/test/test_calc/_t_/test_calc.out, where the extension expected the build to leave it.");
+    test('with the executable missing, points back to the warning that named it', () => {
+        assert.strictEqual(debugStartFailure('dbg', true),
+            "The debugger could not be started with 'dbg', likely because the test executable is missing, as the warning before this one says.");
     });
 
     test('with the executable in place, points to the launch configuration', () => {
-        assert.strictEqual(debugStartFailure('dbg', undefined), "The debugger could not be started with 'dbg'. Check that configuration in launch.json.");
+        assert.strictEqual(debugStartFailure('dbg', false), "The debugger could not be started with 'dbg'. Check that configuration in launch.json.");
     });
 });
 
-// Each debugging problem is told when it's known, before the debugger shows its own symptom.
-suite('debugging notices', () => {
+suite('usesExecutableToken', () => {
     const TOKEN = '${command:ceedlingExplorer.debugTestExecutable}';
 
-    test('a missing executable is named before the debugger starts', () => {
-        assert.strictEqual(missingExecutableWarning('/ws/build/test/out/test/test_calc/_t_/test_calc.out'),
-            'The build left no test executable at /ws/build/test/out/test/test_calc/_t_/test_calc.out, where the extension expected it. The debugger will likely fail to start.');
-    });
-
-    test("a configuration uses the token anywhere in it, at any depth", () => {
+    test('a configuration uses the token anywhere in it, at any depth', () => {
         const configurations = [
             { name: 'program', program: `\${workspaceFolder}/build/test/out/${TOKEN}` },
             { name: 'nested', setupCommands: [{ text: `file ${TOKEN}` }] },
@@ -104,14 +99,69 @@ suite('debugging notices', () => {
         ];
         assert.deepStrictEqual(['program', 'nested', 'none', 'missing'].map((name) => usesExecutableToken(configurations, name)), [true, true, false, false]);
     });
+});
 
-    test('a configuration without the token is named, with what it debugs instead', () => {
-        assert.strictEqual(tokenUnusedWarning('ceedling'),
-            "Launch configuration 'ceedling' doesn't use ${command:ceedlingExplorer.debugTestExecutable}, so it debugs whatever its program names, not the test executable the build just produced.");
+// The paths a configuration gives the debugger through the token, where the extension can tell them
+// whole, to compare with the executable the build left.
+suite('programPaths', () => {
+    const TOKEN = '${command:ceedlingExplorer.debugTestExecutable}';
+    const paths = (config: Record<string, unknown>) => programPaths([{ name: 'other', program: `/elsewhere/${TOKEN}` }, { name: 'c', ...config }], 'c', 'test/test_calc/_t_/test_calc.out', '/ws', path.posix);
+
+    test('a token in a path from the workspace folder resolves whole, at any depth', () => {
+        assert.deepStrictEqual(paths({ program: `\${workspaceFolder}/build/test/out/${TOKEN}`, setup: [{ exe: `\${workspaceRoot}/fw/out/test/out/${TOKEN}` }] }),
+            ['/ws/build/test/out/test/test_calc/_t_/test_calc.out', '/ws/fw/out/test/out/test/test_calc/_t_/test_calc.out']);
+        assert.deepStrictEqual(paths({ program: `/abs/build/test/out/${TOKEN}` }), ['/abs/build/test/out/test/test_calc/_t_/test_calc.out']);
     });
 
-    test("an unexpected error is shown with its message, and the log named", () => {
-        assert.strictEqual(debugError('test/test_calc.c', new Error('boom')), "Debugging test/test_calc.c failed: boom. The Ceedling Explorer log has the details.");
-        assert.strictEqual(debugError('test/test_calc.c', 'plain'), "Debugging test/test_calc.c failed: plain. The Ceedling Explorer log has the details.");
+    // Another variable, a relative path, or text around a path leaves nothing the extension can check.
+    test('a value the extension can\'t resolve whole is left out, as is one without the token', () => {
+        assert.deepStrictEqual(paths({
+            a: `\${config:root}/test/out/${TOKEN}`, b: `\${workspaceFolder:fw}/build/test/out/${TOKEN}`, c: `build/test/out/${TOKEN}`,
+            d: `--exe=\${workspaceFolder}/${TOKEN}`, e: '${workspaceFolder}/build/test/out/test_calc.out', f: 7,
+        }), []);
+    });
+
+    test('on Windows, a path from the workspace folder resolves with either separator', () => {
+        assert.deepStrictEqual(programPaths([{ name: 'c', program: `\${workspaceFolder}\\build\\test\\out\\${TOKEN}` }], 'c', 'test\\x\\_t_\\x.exe', 'C:\\ws', path.win32),
+            ['C:\\ws\\build\\test\\out\\test\\x\\_t_\\x.exe']);
+    });
+});
+
+// Each debugging problem is told when it's known, before the debugger shows only its symptom.
+suite('debugNotices', () => {
+    const base = { configName: 'ceedling', absPath: '/ws/out/test/out/test/test_calc/_t_/test_calc.out', missing: false, usesToken: true, warnedTokenUnused: false, absentPrograms: [] as string[] };
+
+    test('with the executable built and named by the configuration, nothing to tell', () => {
+        assert.deepStrictEqual(debugNotices(base), []);
+    });
+
+    test('a missing executable is named, with what it means for a configuration using the token', () => {
+        assert.deepStrictEqual(debugNotices({ ...base, missing: true }), [
+            'The build left no test executable at /ws/out/test/out/test/test_calc/_t_/test_calc.out, where the extension expected it. The debugger will likely fail to start.',
+        ]);
+    });
+
+    // A configuration not using the token debugs its own program, so the miss can't stop it.
+    test('a configuration without the token is told once a session, beside a missing executable', () => {
+        const unused = "Launch configuration 'ceedling' doesn't use ${command:ceedlingExplorer.debugTestExecutable}, so it may not debug the test executable the build just produced.";
+        assert.deepStrictEqual(debugNotices({ ...base, usesToken: false }), [unused]);
+        assert.deepStrictEqual(debugNotices({ ...base, usesToken: false, warnedTokenUnused: true }), []);
+        assert.deepStrictEqual(debugNotices({ ...base, usesToken: false, missing: true }), [
+            'The build left no test executable at /ws/out/test/out/test/test_calc/_t_/test_calc.out, where the extension expected it.', unused,
+        ]);
+    });
+
+    // A hand-written prefix that misses the project's build root is the commonest path problem.
+    test('a path the configuration gives that holds no file is named beside the executable the build left', () => {
+        assert.deepStrictEqual(debugNotices({ ...base, absentPrograms: ['/ws/build/test/out/test/test_calc/_t_/test_calc.out'] }), [
+            "Launch configuration 'ceedling' names /ws/build/test/out/test/test_calc/_t_/test_calc.out, which doesn't exist. The build left the test executable at /ws/out/test/out/test/test_calc/_t_/test_calc.out.",
+        ]);
+    });
+});
+
+suite('debugError', () => {
+    test('an unexpected error is shown with its message, and the log named', () => {
+        assert.strictEqual(debugError('test/test_calc.c', new Error('boom')), 'Debugging test/test_calc.c failed: boom. The Ceedling Explorer log has the details.');
+        assert.strictEqual(debugError('test/test_calc.c', 'plain.'), 'Debugging test/test_calc.c failed: plain. The Ceedling Explorer log has the details.');
     });
 });

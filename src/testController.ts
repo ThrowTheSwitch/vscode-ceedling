@@ -6,7 +6,8 @@ import { CeedlingEngine, type LayoutUpgrade } from './ceedlingEngine';
 import { type CoveragePlugin } from './coveragePlugins';
 import { coverageMode } from './coverageRun';
 import { loadFailureMessage } from './ceedlingProjectConfig';
-import { debugError, debugStartFailure, debugTarget, missingExecutableWarning, resolveLaunchConfig, tokenUnusedWarning, usesExecutableToken } from './debugLaunch';
+import { debugError, debugNotices, debugStartFailure, debugTarget, programPaths, resolveLaunchConfig, usesExecutableToken } from './debugLaunch';
+import { pathsFor } from './platformPaths';
 import { type CoverageReport, mergeCoverage } from './coberturaReport';
 import { type Logger } from './logger';
 import { ProblemMatcher } from './problemMatcher';
@@ -310,7 +311,7 @@ export class CeedlingTestController {
             });
         this.syncWatchers(this.sourceWatchers, new Set(sources.keys()),
             (key) => {
-                const { directory, glob } = sources.get(key) ?? { directory: key, glob: '' };
+                const [directory, glob] = JSON.parse(key) as [string, string];
                 return new vscode.RelativePattern(vscode.Uri.file(directory), glob);
             },
             (watcher) => {
@@ -596,12 +597,13 @@ export class CeedlingTestController {
             const target = debugTarget(this.planFor(request));
             if (!target) {
                 this.logger.debug(`handleDebug: nothing to debug`);
+                void vscode.window.showInformationMessage('Nothing to debug. The selection holds no test file.');
                 return;
             }
             const { file } = target;
             debugTargetId = file.id;
             if (target.severalFiles) {
-                vscode.window.showInformationMessage(`Debugging ${file.id} only. Ceedling debugs one test file at a time.`);
+                void vscode.window.showInformationMessage(`Debugging ${file.id} only. Ceedling debugs one test file at a time.`);
             }
 
             const reporter = this.makeReporter(run, file.projectKey, this.excludedItems(request));
@@ -616,18 +618,22 @@ export class CeedlingTestController {
             const config = this.resolveLaunchConfig(configurations, debugLaunchConfig, executable.subpath);
             if (!config) {
                 this.logger.warn(`handleDebug: no debug configuration named '${debugLaunchConfig}' in launch.json`);
-                vscode.window.showErrorMessage(`No debug configuration named '${debugLaunchConfig}' found in launch.json.`);
+                void vscode.window.showErrorMessage(`No debug configuration named '${debugLaunchConfig}' found in launch.json.`);
                 return;
             }
             // Each problem the extension can see is told now, before the debugger shows only its
-            // symptom. A configuration that never names the built executable is told once a session.
-            if (executable.missing !== undefined) {
-                void vscode.window.showWarningMessage(missingExecutableWarning(executable.missing));
-            }
-            if (!usesExecutableToken(configurations, debugLaunchConfig) && !this.warnedTokenUnused.has(debugLaunchConfig)) {
-                this.warnedTokenUnused.add(debugLaunchConfig);
-                this.logger.warn(`handleDebug: '${debugLaunchConfig}' doesn't use the debugTestExecutable token`);
-                void vscode.window.showWarningMessage(tokenUnusedWarning(debugLaunchConfig));
+            // symptom. See debugNotices().
+            const usesToken = usesExecutableToken(configurations, debugLaunchConfig);
+            const programs = executable.missing ? [] : programPaths(configurations, debugLaunchConfig, executable.subpath, this.workspaceFolder.uri.fsPath, pathsFor(process.platform));
+            const absentPrograms = (await Promise.all(programs.map(async (program) => await this.exists(program) ? undefined : program))).filter((p) => p !== undefined);
+            const notices = debugNotices({
+                configName: debugLaunchConfig, absPath: executable.absPath, missing: executable.missing, usesToken,
+                warnedTokenUnused: this.warnedTokenUnused.has(debugLaunchConfig), absentPrograms,
+            });
+            if (!usesToken) this.warnedTokenUnused.add(debugLaunchConfig);
+            for (const notice of notices) {
+                this.logger.warn(`handleDebug: ${notice}`);
+                void vscode.window.showWarningMessage(notice);
             }
 
             const requestId = crypto.randomUUID();
@@ -642,14 +648,14 @@ export class CeedlingTestController {
                         if (ended.configuration[DEBUG_REQUEST_KEY] === requestId) resolve();
                     }),
                     token.onCancellationRequested(() => {
-                        if (session) vscode.debug.stopDebugging(session);
+                        if (session) void vscode.debug.stopDebugging(session);
                         resolve();
                     }),
                 );
             });
             if (!await vscode.debug.startDebugging(this.workspaceFolder, config)) {
                 this.logger.warn(`handleDebug: vscode.debug.startDebugging returned false for '${config.name}'`);
-                vscode.window.showErrorMessage(debugStartFailure(config.name, executable.missing));
+                void vscode.window.showErrorMessage(debugStartFailure(config.name, executable.missing));
                 return;
             }
             this.logger.debug(`handleDebug: debug session '${config.name}' started`);
@@ -675,6 +681,16 @@ export class CeedlingTestController {
             this.coverageDetails.set(fileCoverage, details);
             run.addCoverage(fileCoverage);
             this.coverageReported.fire(fileCoverage);
+        }
+    }
+
+    // Whether a file exists, as the debugger will look for it.
+    private async exists(filePath: string): Promise<boolean> {
+        try {
+            await vscode.workspace.fs.stat(vscode.Uri.file(filePath));
+            return true;
+        } catch {
+            return false;
         }
     }
 

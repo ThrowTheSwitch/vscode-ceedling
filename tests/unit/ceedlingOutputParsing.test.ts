@@ -126,7 +126,7 @@ suite('buildFileLabelRegex / buildTestLabelRegex', () => {
         assert.strictEqual(regex.exec('test\\unit\\test_win.c')?.[1], 'win');
     });
 
-    test('buildFileLabelRegex takes only a literal .c extension, and a prefix starting the name', () => {
+    test('buildFileLabelRegex takes a source extension only literally, and a prefix starting the name', () => {
         const regex = buildFileLabelRegex('test_', ['.c']);
         assert.strictEqual(regex.exec('test/test_calcxc'), null);
         assert.strictEqual(regex.exec('test/my_test_calc.c'), null);

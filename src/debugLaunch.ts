@@ -2,13 +2,16 @@
 // no `vscode` dependency. The controller starts the debug session.
 
 import util from 'util';
+import type { PlatformPaths } from './platformPaths';
 import { type RunPlanEntry } from './runPlan';
 import { type CeedlingFileNode } from './testModel';
 
 // The launch.json token that stands for the built test executable, relative to Ceedling's test
 // output directory.
 const EXECUTABLE_TOKEN_TEXT = '${command:ceedlingExplorer.debugTestExecutable}';
-const EXECUTABLE_TOKEN = /\$\{command:ceedlingExplorer\.debugTestExecutable\}/g;
+const EXECUTABLE_TOKEN = new RegExp(EXECUTABLE_TOKEN_TEXT.replace(/[$.{}]/g, '\\$&'), 'g');
+// The workspace folder's variables, `${workspaceRoot}` being its older name.
+const WORKSPACE_FOLDER = /\$\{(?:workspaceFolder|workspaceRoot)\}/g;
 
 // Ceedling builds a whole test file into one executable, so a request covering several files
 // debugs the first. `severalFiles` says the rest were left out.
@@ -47,36 +50,67 @@ function splice(value: unknown, executableSubpath: string): unknown {
     return value;
 }
 
-// Why a debug session VS Code wouldn't start, as far as the extension can tell. A launch
-// configuration whose program names a missing executable is the likeliest cause, so a missing
-// executable is named, at the whole path the extension expected it.
-export function debugStartFailure(configName: string, missing: string | undefined): string {
-    const failed = `The debugger could not be started with '${configName}'.`;
-    return missing === undefined
-        ? `${failed} Check that configuration in launch.json.`
-        : `${failed} No test executable exists at ${missing}, where the extension expected the build to leave it.`;
-}
-
-// What a debug build left missing, told before the debugger starts, since a debugger reports only
-// that its program doesn't exist, if it reports anything.
-export function missingExecutableWarning(missing: string): string {
-    return `The build left no test executable at ${missing}, where the extension expected it. The debugger will likely fail to start.`;
+// Why a debug session VS Code wouldn't start, as far as the extension can tell. A missing
+// executable, which a warning has already named, is the likeliest cause.
+export function debugStartFailure(configName: string, missing: boolean): string {
+    return missing
+        ? `The debugger could not be started with '${configName}', likely because the test executable is missing, as the warning before this one says.`
+        : `The debugger could not be started with '${configName}'. Check that configuration in launch.json.`;
 }
 
 // Whether the named configuration names the built executable anywhere, through the token. One that
 // doesn't debugs whatever its own program names, which may be stale or another test's.
-export function usesExecutableToken(configurations: readonly { name: string }[], name: string): boolean {
+export function usesExecutableToken(configurations: ReadonlyArray<{ name: string, [key: string]: unknown }>, name: string): boolean {
     const uses = (value: unknown): boolean => typeof value === 'string' ? value.includes(EXECUTABLE_TOKEN_TEXT)
         : typeof value === 'object' && value !== null && Object.values(value).some(uses);
     return uses(configurations.find((c) => c.name === name));
 }
 
-export function tokenUnusedWarning(configName: string): string {
-    return `Launch configuration '${configName}' doesn't use ${EXECUTABLE_TOKEN_TEXT}, so it debugs whatever its program names, not the test executable the build just produced.`;
+// The whole paths the named configuration gives its debugger through the token, e.g. its `program`, so the
+// controller can check each exists. Only a value that resolves to an absolute path, with nothing
+// but the workspace folder for a variable, counts. Any other variable, such as `${config:…}`, is
+// VS Code's to resolve, and text around a path, such as `--exe=…`, makes it no path.
+export function programPaths(configurations: ReadonlyArray<{ name: string, [key: string]: unknown }>, name: string, executableSubpath: string, workspaceFolder: string, paths: PlatformPaths): string[] {
+    const found: string[] = [];
+    const visit = (value: unknown): void => {
+        if (typeof value === 'string') {
+            if (value.includes(EXECUTABLE_TOKEN_TEXT)) {
+                const resolved = value.replace(EXECUTABLE_TOKEN, () => executableSubpath).replace(WORKSPACE_FOLDER, () => workspaceFolder);
+                if (!resolved.includes('${') && paths.isAbsolute(resolved)) {
+                    found.push(paths.normalize(resolved));
+                }
+            }
+        } else if (typeof value === 'object' && value !== null) {
+            Object.values(value).forEach(visit);
+        }
+    };
+    visit(configurations.find((c) => c.name === name));
+    return found;
+}
+
+// What to tell before the debugger starts, so it never shows only a symptom of a problem the
+// extension already sees. `absPath` is the executable the build left, or expected and `missing`.
+// A configuration without the token debugs its own program, so the miss can't stop it, and it is
+// told once a session. `absentPrograms` are its paths that hold no file.
+export function debugNotices(options: {
+    configName: string, absPath: string, missing: boolean, usesToken: boolean, warnedTokenUnused: boolean, absentPrograms: readonly string[],
+}): string[] {
+    const { configName, absPath, missing, usesToken } = options;
+    const notices: string[] = [];
+    if (missing) {
+        notices.push(`The build left no test executable at ${absPath}, where the extension expected it.${usesToken ? ' The debugger will likely fail to start.' : ''}`);
+    }
+    if (!usesToken && !options.warnedTokenUnused) {
+        notices.push(`Launch configuration '${configName}' doesn't use ${EXECUTABLE_TOKEN_TEXT}, so it may not debug the test executable the build just produced.`);
+    }
+    if (!missing) {
+        notices.push(...options.absentPrograms.map((program) => `Launch configuration '${configName}' names ${program}, which doesn't exist. The build left the test executable at ${absPath}.`));
+    }
+    return notices;
 }
 
 // An unexpected failure while debugging, shown as well as logged, so it is never silent.
 export function debugError(fileId: string, error: unknown): string {
-    const message = error instanceof Error ? error.message : util.format(error);
+    const message = (error instanceof Error ? error.message : util.format(error)).replace(/\.$/, '');
     return `Debugging ${fileId} failed: ${message}. The Ceedling Explorer log has the details.`;
 }

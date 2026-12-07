@@ -39,19 +39,25 @@ export function executablePlace(project: LoadedProject, fileId: string, platform
 }
 
 // `place(file)` in the release's own layout, then, unless the release is `known`, in each other
-// layout where no other test file of the project builds, at the place or beneath it.
+// layout where no other test file of the project builds. Places compare by `key`, which folds case
+// on Windows. A place that is a directory, as a counter's is, also holds every place beneath it,
+// e.g. 1.2.2's `test/test_calc` holds 1.2.3's `test/test_calc/test_more/_t_`, so it is claimed too.
 export function ownOrUnclaimed(
     file: CeedlingFileNode, files: readonly CeedlingFileNode[], place: (f: CeedlingFileNode, layout?: TestBuildLayout) => string, known: boolean,
+    places: { directories: boolean, key: (place: string) => string } = { directories: false, key: (p) => p },
 ): Candidates {
     const own = place(file);
     if (known) {
         return [own];
     }
-    // A place holding another file's, e.g. 1.2.2's `test/test_calc` over 1.2.3's
-    // `test/test_calc/test_more/_t_`, is claimed too, since counters clear beneath a place.
-    const claimed = files.filter((f) => f.id !== file.id).flatMap((f) => TEST_BUILD_LAYOUTS.map((layout) => place(f, layout)));
-    const holdsClaimed = (p: string) => claimed.some((c) => c === p || c.startsWith(`${p}/`));
+    const claimed = otherPlaces(file, files, place).map(places.key);
+    const holdsClaimed = (p: string) => claimed.some((c) => c === places.key(p) || (places.directories && c.startsWith(`${places.key(p)}/`)));
     return [own, ...new Set(TEST_BUILD_LAYOUTS.map((layout) => place(file, layout)).filter((p) => p !== own && !holdsClaimed(p)))];
+}
+
+// Every other test file's place in every layout.
+export function otherPlaces(file: CeedlingFileNode, files: readonly CeedlingFileNode[], place: (f: CeedlingFileNode, layout?: TestBuildLayout) => string): string[] {
+    return files.filter((f) => f.id !== file.id).flatMap((f) => TEST_BUILD_LAYOUTS.map((layout) => place(f, layout)));
 }
 
 // Which candidate holds the executable, from each one's modification time before and after a

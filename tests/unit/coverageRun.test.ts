@@ -22,7 +22,16 @@ suite('clearTestCounters', () => {
         const shallower = 'C:\\ws\\build\\gcov\\out\\test\\calc.gcda';
         const other = 'C:\\ws\\build\\gcov\\out\\test\\test_other\\src\\calc.gcda';
         const deleted: string[] = [];
-        await clearTestCounters(ioOver([own, shallower, other], deleted), project, 'gcov', ['test/test_calc']);
+        await clearTestCounters(ioOver([own, shallower, other], deleted), project, 'gcov', ['test/test_calc'], []);
+        assert.deepStrictEqual(deleted, [own]);
+    });
+
+    // In 1.2.2 a test's name is its path, so `test/test_calc/test_more`'s directory lies in `test/test_calc`'s.
+    test("leaves alone the counters beneath another test's place that lies within the test's own", async () => {
+        const own = 'C:\\ws\\build\\gcov\\out\\test\\test_calc\\src\\calc.gcda';
+        const nested = 'C:\\ws\\build\\gcov\\out\\test\\test_calc\\Test_More\\src\\calc.gcda';
+        const deleted: string[] = [];
+        await clearTestCounters(ioOver([own, nested], deleted), project, 'gcov', ['test/test_calc'], ['test/test_calc/test_more', 'test_more']);
         assert.deepStrictEqual(deleted, [own]);
     });
 });
