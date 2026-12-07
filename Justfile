@@ -56,13 +56,16 @@ lint: image
 coverage: image
     just _run "npm run test:coverage"
 
-# Mutation-test the unit tests, over src/ or the FILES named (Stryker's `file:start-end` ranges work), passing any --flag to Stryker, e.g. --force; the report lands in reports/mutation/mutation.html
+# Mutation-test the unit tests, over src/ or the FILES named (Stryker's `file:start-end` ranges work), passing any --flag to Stryker, e.g. --force or --concurrency=4; the report lands in reports/mutation/mutation.html
+[positional-arguments]
 mutate *FILES: image
     #!/usr/bin/env bash
     set -euo pipefail
-    # Plain strings, not arrays, since macOS's bash 3.2 runs this on the host.
+    # Each argument arrives whole, unexpanded. A flag's value joins it with `=`, since a bare word
+    # is a file. Plain strings, not arrays, since macOS's bash 3.2 runs this on the host. _run's
+    # double quotes still take `$`, backticks, and `"` from a path, as they do for every recipe.
     files="" flags=""
-    for arg in {{FILES}}; do
+    for arg in "$@"; do
         if [[ "$arg" == --* ]]; then flags="$flags $(printf '%q' "$arg")"; else files="${files:+$files,}$arg"; fi
     done
     if [ -n "$files" ]; then
