@@ -234,6 +234,15 @@ suite('ownOrUnclaimed', () => {
         assert.deepStrictEqual(ownOrUnclaimed(file('test/a.c'), [file('test/a.c')], place, false), ['testRoot:a.c', 'ownRoot:a.c', 'projectPath:a.c', 'flat:a.c']);
         assert.deepStrictEqual(ownOrUnclaimed(file('test/a.c'), [file('test/a.c'), file('test/b.c')], namesake, false), ['testRoot:a.c', 'ownRoot:a.c', 'projectPath:a.c']);
     });
+
+    // Counters are cleared beneath a place, so a place holding another file's holds that file's too.
+    test("a place holding another file's place counts as claimed, but the file's own never does", () => {
+        const path = (f: CeedlingFileNode, layout = 'testRoot') => layout === 'projectPath' ? f.id.replace(/\.c$/, '') : `${layout}:${f.id}`;
+        assert.deepStrictEqual(ownOrUnclaimed(file('test/a.c'), [file('test/a.c'), file('test/a/b.c')], path, false), ['testRoot:test/a.c', 'ownRoot:test/a.c', 'flat:test/a.c']);
+        assert.deepStrictEqual(ownOrUnclaimed(file('test/a.c'), [file('test/a.c'), file('test/ab.c')], path, false), ['testRoot:test/a.c', 'ownRoot:test/a.c', 'test/a', 'flat:test/a.c']);
+        const ownHolds = (f: CeedlingFileNode, layout = 'projectPath') => layout === 'projectPath' ? f.id.replace(/\.c$/, '') : `${layout}:${f.id}`;
+        assert.deepStrictEqual(ownOrUnclaimed(file('test/a.c'), [file('test/a.c'), file('test/a/b.c')], ownHolds, false)[0], 'test/a');
+    });
 });
 
 // Each build context reports under its own artifacts directory, beneath the project's build root.

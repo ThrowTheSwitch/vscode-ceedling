@@ -96,8 +96,8 @@ export function extractCeedlingException(output: string): string | undefined {
 }
 
 // Whether a build's output carries Ceedling's warning that its dependency cache comes from an
-// earlier build layout, as on the first build after upgrading to 1.2.2 or 1.2.3 from 1.2.0 or later. The
-// old layout's output stays until a clobber. The warning's key words, all on one line in any case,
+// earlier build layout, as on the first build of 1.2.2 or 1.2.3 after 1.2.0 or later. The old
+// layout's output stays until a clobber. The warning's key words, all on one line in any case,
 // identify it, so a reworded or decorated warning, or one naming another cache, still counts.
 const LAYOUT_UPGRADE_WORDS = [/dependency cache/i, /\bearlier\b/i, /build layout/i, /\bclobber\b/i];
 

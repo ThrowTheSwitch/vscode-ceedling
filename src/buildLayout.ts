@@ -39,7 +39,7 @@ export function executablePlace(project: LoadedProject, fileId: string, platform
 }
 
 // `place(file)` in the release's own layout, then, unless the release is `known`, in each other
-// layout where no other test file of the project builds.
+// layout where no other test file of the project builds, at the place or beneath it.
 export function ownOrUnclaimed(
     file: CeedlingFileNode, files: readonly CeedlingFileNode[], place: (f: CeedlingFileNode, layout?: TestBuildLayout) => string, known: boolean,
 ): Candidates {
@@ -47,8 +47,11 @@ export function ownOrUnclaimed(
     if (known) {
         return [own];
     }
-    const claimed = new Set(files.filter((f) => f.id !== file.id).flatMap((f) => TEST_BUILD_LAYOUTS.map((layout) => place(f, layout))));
-    return [own, ...new Set(TEST_BUILD_LAYOUTS.map((layout) => place(file, layout)).filter((p) => p !== own && !claimed.has(p)))];
+    // A place holding another file's, e.g. 1.2.2's `test/test_calc` over 1.2.3's
+    // `test/test_calc/test_more/_t_`, is claimed too, since counters clear beneath a place.
+    const claimed = files.filter((f) => f.id !== file.id).flatMap((f) => TEST_BUILD_LAYOUTS.map((layout) => place(f, layout)));
+    const holdsClaimed = (p: string) => claimed.some((c) => c === p || c.startsWith(`${p}/`));
+    return [own, ...new Set(TEST_BUILD_LAYOUTS.map((layout) => place(file, layout)).filter((p) => p !== own && !holdsClaimed(p)))];
 }
 
 // Which candidate holds the executable, from each one's modification time before and after a
@@ -130,7 +133,7 @@ function projectPathBuildName(testId: string, projectDir: string, platform: Node
     }
     if (paths.isAbsolute(relative)) {
         // A resolved Windows path leads with its drive, such as `d:`, whose letter names it.
-        // Stryker disable next-line StringLiteral: unreachable, since an absolute path always has a drive
+        // Stryker disable next-line StringLiteral: unreachable, as a share returned above, and any other absolute path leads with its drive
         const [drive = '', ...rest] = segments(relative);
         return ['_abs_', drive.charAt(0).toUpperCase(), ...rest.map(escape)].join('/');
     }

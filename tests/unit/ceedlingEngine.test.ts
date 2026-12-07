@@ -2348,6 +2348,30 @@ suite('CeedlingEngine coverage', () => {
         assert.deepStrictEqual([own, nested].map((f) => world.files.has(f)), [false, true]);
     });
 
+    // A misreported release may be 1.2.3, so 1.2.2's place for the test, which holds 1.2.3's own
+    // directories of tests in a folder of its name, isn't the test's to clear.
+    test("with a misreported release, a function run's whole-file fallback leaves alone the counters of tests in a folder of its name", async () => {
+        const world = coverageWorld();
+        runsAnotherCeedling(world, launching('1.2.1-47d2c5e', '1.2.1-13a540f'));
+        world.testFiles = ['test/test_calc.c', 'test/test_calc/test_more.c'];
+        for (const f of world.testFiles) world.write(`${WS}/${f}`, 'void test_add(void) {}\n');
+        const own = `${WS}/build/gcov/out/test/test_calc/_t_/src/calc.gcda`;
+        const nested = `${WS}/build/gcov/out/test/test_calc/test_more/_t_/src/calc.gcda`;
+        world.handlers.unshift((command) => /--test-case/.test(command)
+            ? { writes: world.reportWrite(cppunit({ passed: ['test/test_calc.c::test_add', 'test/test_calc.c::test_add_more'] }), 'build', 'gcov') }
+            : undefined);
+        const { engine, projects } = await discovered(world);
+        const file = (id: string) => projects[0].files.find((f) => f.id === id)!;
+        const mode = coverageMode('gcov');
+        // A first build spends the request's one counter reset, which would clear the counters below.
+        await engine.runFile('default', file('test/test_calc/test_more.c'), recordingReporter(), token(), mode);
+        world.write(own, '');
+        world.write(nested, '');
+        const calc = file('test/test_calc.c');
+        await engine.runFunction('default', calc, calc.functions[0], recordingReporter(), token(), mode);
+        assert.deepStrictEqual([own, nested].map((f) => world.files.has(f)), [false, true]);
+    });
+
     // From 1.2.2 a test's counters sit under its path from the project root, test root included.
     test("from Ceedling 1.2.2, a function run's whole-file fallback clears the counters under the test's own path", async () => {
         const world = coverageWorld();

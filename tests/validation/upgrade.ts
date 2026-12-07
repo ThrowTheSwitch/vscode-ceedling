@@ -26,7 +26,8 @@ import {
 } from './harness';
 
 const COVERED = 'test/test_calculator.c';
-// Flat before 1.2.0, below its test root from 1.2.0, and below the project root from 1.2.2.
+// Flat before 1.2.0, below its test root from 1.2.0, below the project root from 1.2.2, and in a
+// `_t_` directory of its own there from 1.2.3.
 const NESTED = 'test/unit/test_nested.c';
 // The first release keeping a dependency cache, which a later layout's first build sets aside.
 const FIRST_CACHED = '1.2.0';
