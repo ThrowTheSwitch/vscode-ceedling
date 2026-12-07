@@ -5,7 +5,7 @@
 
 import type { ProjectCeedling } from './ceedlingVersions';
 import { type CoverageStates, coverageStates } from './coveragePlugins';
-import { field, firstStringSetting, list, stringList, stringSetting } from './parsedXml';
+import { field, firstStringSetting, list, stringList, stringSetting, stringsSetting } from './parsedXml';
 import { pathsFor } from './platformPaths';
 import type { CeedlingFileNode } from './testModel';
 
@@ -70,6 +70,8 @@ export type ProjectState = {
     testPrefix: string,
     testFilePrefix: string,
     executableExtension: string,
+    // `:extension` ↳ `:source`, each of which Ceedling collects test files with, e.g. `.c` and `.cpp`.
+    sourceExtensions: string[],
     useParamTests: boolean,
     reportPluginEnabled: boolean,
     // Each coverage plugin's reports, undefined for one the project doesn't enable.
@@ -235,6 +237,7 @@ export function projectState(resolved: unknown, platform: NodeJS.Platform): Proj
         testPrefix: stringSetting(resolved, 'test|spec|should', ':test_runner', ':test_prefix'),
         testFilePrefix: stringSetting(resolved, 'test_', ':project', ':test_file_prefix'),
         executableExtension: firstStringSetting(resolved, platform === 'win32' ? '.exe' : '.out', ':extension', ':executable'),
+        sourceExtensions: stringsSetting(resolved, ['.c'], ':extension', ':source'),
         useParamTests: field(resolved, ':unity', ':use_param_tests') === true,
         reportPluginEnabled: Array.isArray(enabledPlugins) && enabledPlugins.includes('report_tests_log_factory'),
         coverage: coverageStates(resolved),

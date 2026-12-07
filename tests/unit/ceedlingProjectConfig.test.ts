@@ -215,6 +215,7 @@ suite('projectState', () => {
                 testPrefix: 'test|spec|should',
                 testFilePrefix: 'test_',
                 executableExtension: '.out',
+                sourceExtensions: ['.c'],
                 useParamTests: false,
                 reportPluginEnabled: false,
                 coverage: { gcov: undefined, bullseye: undefined },
@@ -276,6 +277,13 @@ suite('projectState', () => {
         assert.deepStrictEqual([executable(''), executable([''])], ['', '']);
     });
 
+    // Ceedling collects test files with every source extension, a list from 1.2.0 and text before.
+    test('the source extensions are a list, as Ceedling collects test files with each', () => {
+        const source = (value: unknown) => projectState({ ':extension': { ':source': value } }, 'linux').sourceExtensions;
+        assert.deepStrictEqual([source(['.c', '.cpp']), source('.cc'), source(undefined), source([]), source(['.c', 7])], [['.c', '.cpp'], ['.cc'], ['.c'], [], ['.c']]);
+        assert.deepStrictEqual(projectState(dumpconfigFixture('dumpconfig-executable-elf.yml', 'ceedling-1.2.3'), 'linux').sourceExtensions, ['.c']);
+    });
+
     // Captured with `ceedling dumpconfig --stdout` from Ceedling 1.2.3, its mixin setting `:executable: .elf`.
     test('real Ceedling 1.2.3 `dumpconfig --stdout` output gives the project\'s executable extension', () => {
         assert.strictEqual(projectState(dumpconfigFixture('dumpconfig-executable-elf.yml', 'ceedling-1.2.3'), 'win32').executableExtension, '.elf');
@@ -285,7 +293,7 @@ suite('projectState', () => {
         const state = projectState({
             ':project': { ':build_root': 'out', ':test_file_prefix': 'check_', ':which_ceedling': 'vendor/ceedling' },
             ':test_runner': { ':test_prefix': 'check' },
-            ':extension': { ':executable': '.bin' },
+            ':extension': { ':executable': '.bin', ':source': ['.c', '.cpp'] },
             ':unity': { ':use_param_tests': true },
             ':plugins': { ':enabled': ['report_tests_log_factory'] },
             ':report_tests_log_factory': { ':cppunit': { ':filename': 'mine.xml' } },
@@ -297,6 +305,7 @@ suite('projectState', () => {
             testPrefix: 'check',
             testFilePrefix: 'check_',
             executableExtension: '.bin',
+            sourceExtensions: ['.c', '.cpp'],
             useParamTests: true,
             reportPluginEnabled: true,
             coverage: { gcov: undefined, bullseye: undefined },

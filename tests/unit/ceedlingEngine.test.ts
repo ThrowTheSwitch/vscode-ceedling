@@ -1508,6 +1508,14 @@ suite('CeedlingEngine for watchers and editing', () => {
         assert.strictEqual(engine.mayBeTestFile(`${WS}/..data/test_x.c`), true);
     });
 
+    // Ceedling collects test files with each of `:extension` ↳ `:source`.
+    test("a new file in a project may be a test file with any of the project's source extensions", async () => {
+        const world = new FakeCeedling();
+        world.resolvedConfig = `:extension:\n  :source:\n  - ".c"\n  - ".cpp"\n${world.resolvedConfig}`;
+        const { engine } = await discovered(world);
+        assert.deepStrictEqual([`${WS}/test/test_a.cpp`, `${WS}/test/test_b.c`, `${WS}/test/test_c.h`].map((f) => engine.mayBeTestFile(f)), [true, true, false]);
+    });
+
     test('rediscovering one file reparses its source without running Ceedling', async () => {
         const world = new FakeCeedling();
         const { engine } = await discovered(world);

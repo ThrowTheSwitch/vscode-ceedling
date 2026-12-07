@@ -190,6 +190,11 @@ export class CeedlingEngine {
         return this.project(projectKey).absPath;
     }
 
+    // The extensions Ceedling collects the project's test files with.
+    getSourceExtensions(projectKey: string): readonly string[] {
+        return this.project(projectKey).state.sourceExtensions;
+    }
+
     // Every file a project's configuration can come from, whether or not it exists yet: both
     // default project files, any alternate project file, and each mixin given as a file path. A
     // vendored Ceedling's version file joins them, since vendoring or upgrading it changes the
@@ -221,12 +226,13 @@ export class CeedlingEngine {
         return undefined;
     }
 
-    // Whether a new C file inside a project could be a test file Ceedling would list, judged by
-    // the project's test file prefix. Only `ceedling files:test` decides for certain.
+    // Whether a new file inside a project could be a test file Ceedling would list, judged as its
+    // collection globs, by the project's test file prefix and source extensions. Only
+    // `ceedling files:test` decides for certain.
     mayBeTestFile(absPath: string): boolean {
         const fileName = this.paths.basename(absPath);
-        return fileName.endsWith('.c') && [...this.projects.values()].some((project) =>
-            pathInProject(absPath, project.absPath, this.paths) !== undefined && fileName.startsWith(project.state.testFilePrefix));
+        return [...this.projects.values()].some((project) => pathInProject(absPath, project.absPath, this.paths) !== undefined
+            && fileName.startsWith(project.state.testFilePrefix) && project.state.sourceExtensions.some((extension) => fileName.endsWith(extension)));
     }
 
     // Reparses one discovered test file without running Ceedling, from `source` (e.g. an unsaved

@@ -35,11 +35,13 @@ export function parseCeedlingVersions(stdout: string): ReportedCeedling | undefi
 }
 
 // Captures a test file's pretty label: its name after the configured prefix, without directory or
-// `.c` extension. The prefix must begin the file's name, after either path separator. It is
-// literal, as Ceedling's :test_file_prefix is.
-export function buildFileLabelRegex(filePrefix: string): RegExp {
-    const literal = filePrefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    return new RegExp(`(?:^|[\\\\/])${literal}(.*)\\.c$`, 'i');
+// any of the project's source extensions, which Ceedling collects test files with. The prefix must
+// begin the file's name, after either path separator. Prefix and extensions are literal, as
+// Ceedling reads them. With no extension, nothing matches.
+export function buildFileLabelRegex(filePrefix: string, sourceExtensions: readonly string[]): RegExp {
+    const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const extensions = sourceExtensions.length === 0 ? '(?!)' : `(?:${sourceExtensions.map(literal).join('|')})`;
+    return new RegExp(`(?:^|[\\\\/])${literal(filePrefix)}(.*)${extensions}$`, 'i');
 }
 
 // Captures a test function's pretty label: its name after the configured prefix (a regex
