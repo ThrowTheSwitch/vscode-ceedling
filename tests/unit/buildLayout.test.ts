@@ -182,6 +182,12 @@ suite('testExecutableName', () => {
         assert.strictEqual(testExecutableName('test/unit/test_calc.cpp', '.elf'), 'test_calc.elf');
     });
 
+    // Ceedling names it with Rake's String#ext, which adds a missing leading dot.
+    test('an extension without its dot gains one, and an empty one leaves the bare name', () => {
+        assert.strictEqual(testExecutableName('test/test_calc.c', 'elf'), 'test_calc.elf');
+        assert.strictEqual(testExecutableName('test/test_calc.c', ''), 'test_calc');
+    });
+
     // Only the build directory escapes a marker. Ruby's File.extname leaves a dotfile whole.
     test('keeps a marker-named file\'s name, and a dotfile\'s', () => {
         assert.strictEqual(testExecutableName('test/_up_.c', '.out'), '_up_.out');

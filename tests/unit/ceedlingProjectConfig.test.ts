@@ -272,6 +272,8 @@ suite('projectState', () => {
         assert.strictEqual(executable(['.elf', '.out']), '.elf');
         assert.strictEqual(executable('.elf'), '.elf');
         assert.deepStrictEqual([executable([]), executable([], 'win32'), executable([7, '.elf'])], ['.out', '.exe', '.out']);
+        // An executable with no extension at all, as `dumpconfig` writes it before 1.2.0 and after.
+        assert.deepStrictEqual([executable(''), executable([''])], ['', '']);
     });
 
     // Captured with `ceedling dumpconfig --stdout` from Ceedling 1.2.3, its mixin setting `:executable: .elf`.

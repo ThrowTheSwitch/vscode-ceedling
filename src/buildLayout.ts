@@ -99,11 +99,12 @@ export function testBuildName(testId: string, layout: TestBuildLayout, project: 
 }
 
 // The file name of a test's executable, in its build directory: the test file's base name with
-// `extension` in place of its own, as Ceedling's form_test_executable_filepath gives it. Ruby's
-// File.extname leaves a dotfile's name whole. A marker-named file keeps its name, which only its
-// build directory escapes.
+// `extension` in place of its own, as Ceedling's form_test_executable_filepath gives it through
+// Rake's String#ext, which adds an extension's missing dot. Ruby's File.extname leaves a dotfile's
+// name whole. A marker-named file keeps its name, which only its build directory escapes.
 export function testExecutableName(testId: string, extension: string): string {
-    return `${testId.replace(/\\/g, '/').replace(/.*\//, '').replace(/(?<=.)\.[^.]*$/, '')}${extension}`;
+    const dotted = extension === '' || extension.startsWith('.') ? extension : `.${extension}`;
+    return `${testId.replace(/\\/g, '/').replace(/.*\//, '').replace(/(?<=.)\.[^.]*$/, '')}${dotted}`;
 }
 
 // The segments Ceedling would read as one of its markers, in any case, perhaps already escaped,
