@@ -16,6 +16,7 @@
 // usage: node upgrade.js
 import * as fs from 'fs';
 import semver from 'semver';
+import { testBuildLayout, testBuildName } from '../../src/buildLayout';
 import { coverageMode } from '../../src/coverageRun';
 import { capabilitiesOf, ceedlingRelease } from '../../src/ceedlingVersions';
 import type { CoverageOutcome } from '../../src/testModel';
@@ -39,7 +40,9 @@ main('upgrade', async (checks) => {
     let upgraded = 0;
 
     for (const installation of older) {
-        const moved = capabilitiesOf(own).projectPathTestNames && !capabilitiesOf(releaseOf(installation)).projectPathTestNames;
+        // Whether the newer Ceedling builds the covered test, at its test path's root, elsewhere.
+        const place = (release: string) => testBuildName(COVERED, testBuildLayout(capabilitiesOf(release)), { testPaths: ['+:test/**'], projectDir: `${WS}/project`, platform: 'linux' });
+        const moved = place(own) !== place(releaseOf(installation));
         const warns = moved && semver.gte(releaseOf(installation), FIRST_CACHED);
         for (const resets of [true, false]) {
             const label = `from ${installation}, counters ${resets ? 'reset' : 'kept'}`;

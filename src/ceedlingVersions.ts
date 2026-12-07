@@ -36,6 +36,9 @@ const APPLICATION_FEATURES = {
     // A test's build files sit under its path from the project root instead, e.g.
     // `test/out/test/unit/test_foo/`. See testBuildName().
     projectPathTestNames: '1.2.2',
+    // Each test builds in directories of its own, its name closed by `_t_`, e.g.
+    // `test/out/test/unit/test_foo/_t_/`, so no test's directory lies inside another's.
+    ownTestRoots: '1.2.3',
     // `dumpconfig` and `files:test` write no files. Earlier versions rewrite the build root's
     // vendored Unity and CMock sources in place (Ceedling#1361). Both still create the build root's
     // missing directories, as every command does.

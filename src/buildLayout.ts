@@ -62,12 +62,15 @@ export function chooseExecutable(before: ReadonlyArray<number | undefined>, afte
 }
 
 // Where a release builds each test: under its base name, under its directory within its test
-// path from 1.2.0, or under its path from the project root from 1.2.2. Newest first.
-export const TEST_BUILD_LAYOUTS = ['projectPath', 'testRoot', 'flat'] as const;
+// path from 1.2.0, under its path from the project root from 1.2.2, and in a directory of its own
+// below that path from 1.2.3. Newest first.
+export const TEST_BUILD_LAYOUTS = ['ownRoot', 'projectPath', 'testRoot', 'flat'] as const;
 export type TestBuildLayout = typeof TEST_BUILD_LAYOUTS[number];
 
 export function testBuildLayout(capabilities: CeedlingCapabilities): TestBuildLayout {
-    return capabilities.projectPathTestNames ? 'projectPath' : capabilities.nestedTestBuilds ? 'testRoot' : 'flat';
+    return capabilities.ownTestRoots ? 'ownRoot'
+        : capabilities.projectPathTestNames ? 'projectPath'
+            : capabilities.nestedTestBuilds ? 'testRoot' : 'flat';
 }
 
 // The name Ceedling gives a test's build directories, under each context's output, e.g. test/out.
@@ -75,10 +78,16 @@ export function testBuildLayout(capabilities: CeedlingCapabilities): TestBuildLa
 // - testRoot, 1.2.0 and 1.2.1: the file's directory within the longest test path holding it comes first,
 //   as Ceedling's PathMirror.relative_subdir places it. `unit/test_foo` for `test/unit/test_foo.c`
 //   under `+:test/**`. Ceedling compares paths as written, with `/`.
-// - projectPath, from 1.2.2: the file's path from the project root, as projectPathBuildName() spells it.
+// - projectPath, 1.2.2: the file's path from the project root, as projectPathBuildName() spells it.
+// - ownRoot, from 1.2.3: that path, spelled as 1.2.3 does, closed by `_t_`, as Ceedling's
+//   TestBuildLayout.root gives it. `test/unit/test_foo/_t_` for `test/unit/test_foo.c`. Another
+//   test's directories can share the path's directories, but never `_t_`.
 export function testBuildName(testId: string, layout: TestBuildLayout, project: { testPaths: readonly string[], projectDir: string, platform: NodeJS.Platform }): string {
+    if (layout === 'ownRoot') {
+        return `${projectPathBuildName(testId, project.projectDir, project.platform, OWN_ROOT_ESCAPES)}/_t_`;
+    }
     if (layout === 'projectPath') {
-        return projectPathBuildName(testId, project.projectDir, project.platform);
+        return projectPathBuildName(testId, project.projectDir, project.platform, PROJECT_PATH_ESCAPES);
     }
     const id = testId.replace(/\\/g, '/');
     const name = id.replace(/.*\//, '').replace(/\.[^.]*$/, '');
@@ -97,21 +106,24 @@ export function testExecutableName(testId: string, extension: string): string {
     return `${testId.replace(/\\/g, '/').replace(/.*\//, '').replace(/(?<=.)\.[^.]*$/, '')}${extension}`;
 }
 
-// A segment Ceedling would read as one of its markers, in any case, perhaps already escaped.
-const MARKER_NAMED = /^_+(?:up|abs|unc|ceedling)_$/i;
+// The segments Ceedling would read as one of its markers, in any case, perhaps already escaped,
+// and so escapes. 1.2.2 has `_up_`, `_abs_`, `_unc_`, and `_ceedling_`. A 1.2.3 test build adds a
+// shortened root's `_<name>_<8 hex digits>`, and `_t_`, which closes a test's name.
+const PROJECT_PATH_ESCAPES = [/^_+(?:up|abs|unc|ceedling)_$/i];
+const OWN_ROOT_ESCAPES = [...PROJECT_PATH_ESCAPES, /^_+[^/]*_[0-9a-f]{8}$/i, /^_+t_$/i];
 
-// A test's path from the project root, without its extension, as Ceedling 1.2.2's
-// BuildSubpath.encode spells it. The path is normalized, and each `..` becomes `_up_`. A path on
-// another Windows drive goes under `_abs_/<DRIVE>`, and one on a share under `_unc_`. A segment
-// named like a marker gains a leading `_`, so no real folder reads as one.
-function projectPathBuildName(testId: string, projectDir: string, platform: NodeJS.Platform): string {
+// A test's path from the project root, without its extension, as Ceedling's BuildSubpath.encode
+// spells it. The path is normalized, and each `..` becomes `_up_`. A path on another Windows drive
+// goes under `_abs_/<DRIVE>`, and one on a share under `_unc_`. A segment named like a marker in
+// `escapes` gains a leading `_`, so no real folder reads as one.
+function projectPathBuildName(testId: string, projectDir: string, platform: NodeJS.Platform, escapes: readonly RegExp[]): string {
     const paths = pathsFor(platform);
     // Ruby's File.extname leaves a dotfile's name whole.
     const withoutExtension = testId.replace(/\\/g, '/').replace(/(?<=[^/])\.[^./]*$/, '');
     const relative = paths.relative(projectDir, paths.resolve(projectDir, withoutExtension));
     // A normalized path holds no `.`, but an absolute one, or a share's, leads with empty segments.
     const segments = (text: string) => text.split(/[\\/]/).filter((segment) => segment !== '');
-    const escape = (segment: string) => MARKER_NAMED.test(segment) ? `_${segment}` : segment;
+    const escape = (segment: string) => escapes.some((marker) => marker.test(segment)) ? `_${segment}` : segment;
     if (relative.startsWith('\\\\')) {
         return ['_unc_', ...segments(relative).map(escape)].join('/');
     }

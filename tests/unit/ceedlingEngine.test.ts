@@ -821,13 +821,33 @@ suite('CeedlingEngine with Ceedling 1.2.0', () => {
         } : undefined);
         return engine.compileForDebug('default', projects[0].files.find((f) => f.id === 'test/unit/test_calc.c')!, recordingReporter(), token());
     }
-    const OWN_121 = 'unit/test_calc/test_calc.out', OWN_122 = 'test/unit/test_calc/test_calc.out';
+    const OWN_121 = 'unit/test_calc/test_calc.out', OWN_122 = 'test/unit/test_calc/test_calc.out', OWN_123 = 'test/unit/test_calc/_t_/test_calc.out';
 
     // 1.2.2 names a test by its path from the project root, test root and all.
     test("from Ceedling 1.2.2, a test file's executable is found under its path from the project root", async () => {
         const world = new FakeCeedling();
         world.version = '1.2.2';
         assert.strictEqual(await debugBuild(world, [OWN_122]), OWN_122);
+    });
+
+    // 1.2.3 builds each test in a directory of its own, its name closed by `_t_`.
+    test("from Ceedling 1.2.3, a test file's executable is found in its own directory", async () => {
+        const world = new FakeCeedling();
+        world.version = '1.2.3';
+        assert.strictEqual(await debugBuild(world, [OWN_123]), OWN_123);
+    });
+
+    // As reported in #45: dumpconfig lists the extension, and 1.2.3 adds `_t_`.
+    test("from Ceedling 1.2.3, a test file's executable takes the project's own extension", async () => {
+        const world = new FakeCeedling();
+        world.version = '1.2.3';
+        world.resolvedConfig = `:extension:\n  :executable:\n  - ".elf"\n${world.resolvedConfig}`;
+        assert.strictEqual(await debugBuild(world, ['test/unit/test_calc/_t_/test_calc.elf']), 'test/unit/test_calc/_t_/test_calc.elf');
+    });
+
+    test('with a misreported release, an executable the build wrote in 1.2.3\'s layout is found there', async () => {
+        const world = new FakeCeedling();
+        assert.strictEqual(await debugBuild(world, [OWN_123], { misreported: true }), OWN_123);
     });
 
     // Ceedling escapes a marker-named segment in the build directory alone. The executable takes
@@ -2287,6 +2307,30 @@ suite('CeedlingEngine coverage', () => {
         await engine.runFunction('default', integration, integration.functions[0], recordingReporter(), token(), mode);
         assert.strictEqual(world.commandsMatching(/^ceedling gcov:test\/integration\/test_calc\.c --force/).length, 1, 'the fallback ran');
         assert.deepStrictEqual(Object.entries(counters).filter(([, f]) => world.files.has(f)).map(([k]) => k), ['root', 'unit', 'unitNested']);
+    });
+
+    // From 1.2.3 a test's own directory ends in `_t_`, so a folder named like the test, holding
+    // other tests, holds none of its counters.
+    test("from Ceedling 1.2.3, a function run's whole-file fallback clears the test's own counters, not those of tests in a folder of its name", async () => {
+        const world = coverageWorld();
+        world.version = '1.2.3';
+        world.testFiles = ['test/test_calc.c', 'test/test_calc/test_more.c'];
+        for (const f of world.testFiles) world.write(`${WS}/${f}`, 'void test_add(void) {}\n');
+        const own = `${WS}/build/gcov/out/test/test_calc/_t_/src/calc.gcda`;
+        const nested = `${WS}/build/gcov/out/test/test_calc/test_more/_t_/src/calc.gcda`;
+        world.handlers.unshift((command) => /--test-case/.test(command)
+            ? { writes: world.reportWrite(cppunit({ passed: ['test/test_calc.c::test_add', 'test/test_calc.c::test_add_more'] }), 'build', 'gcov') }
+            : undefined);
+        const { engine, projects } = await discovered(world);
+        const file = (id: string) => projects[0].files.find((f) => f.id === id)!;
+        const mode = coverageMode('gcov');
+        // A first build spends the request's one counter reset, which would clear the counters below.
+        await engine.runFile('default', file('test/test_calc/test_more.c'), recordingReporter(), token(), mode);
+        world.write(own, '');
+        world.write(nested, '');
+        const calc = file('test/test_calc.c');
+        await engine.runFunction('default', calc, calc.functions[0], recordingReporter(), token(), mode);
+        assert.deepStrictEqual([own, nested].map((f) => world.files.has(f)), [false, true]);
     });
 
     // From 1.2.2 a test's counters sit under its path from the project root, test root included.

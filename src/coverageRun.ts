@@ -64,7 +64,7 @@ export async function prepareCoverage(io: EngineIo, project: LoadedProject, mode
 
 // Clears one test file's counters before a whole-file run repeats the tests its filtered run just
 // counted. They sit beneath each of `places`, the file's build names in the plugin's output, e.g.
-// test/unit/test_foo for test/unit/test_foo.c from 1.2.2. Same-named test files elsewhere keep
+// test/unit/test_foo/_t_ for test/unit/test_foo.c from 1.2.3. Same-named test files elsewhere keep
 // theirs. Windows folds case, and keeps whatever case Ceedling created a directory with.
 // A plugin whose counters can't be told apart by test clears nothing.
 export async function clearTestCounters(io: EngineIo, project: LoadedProject, plugin: CoveragePlugin, places: readonly string[]): Promise<void> {
