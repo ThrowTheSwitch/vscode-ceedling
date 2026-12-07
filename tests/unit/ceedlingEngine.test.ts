@@ -11,7 +11,7 @@ import { CeedlingLoadError } from '../../src/ceedlingProjectConfig';
 import { DiagnosticsStore } from '../../src/diagnosticsStore';
 import type { Log } from '../../src/log';
 import { type MatchedProblem, sameProblem } from '../../src/problemMatching';
-import { type CeedlingFileNode, type CeedlingProjectNode, leafIds, type RunReporter } from '../../src/testModel';
+import { allIds, type CeedlingFileNode, type CeedlingProjectNode, leafIds, type RunReporter } from '../../src/testModel';
 import { cancellation as token, recordingLog, settingsFrom } from '../support/fakes';
 
 // Drives CeedlingEngine against a simulated Ceedling: an in-memory filesystem, and an exec double
@@ -1233,6 +1233,14 @@ suite('CeedlingEngine.compileForDebug', () => {
         assert.strictEqual(await engine.compileForDebug('default', file, reporter, token()), 'test_calc/test_calc.out');
         assert.deepStrictEqual(reporter.of('failed').map((c) => c[1]), ['test/test_calc.c::test_add']);
         assert.deepStrictEqual(reporter.of('passed'), []);
+    });
+
+    test('marks the file and each of its tests started before the build', async () => {
+        const world = new FakeCeedling();
+        const { engine, file } = await discovered(world);
+        const reporter = recordingReporter();
+        await engine.compileForDebug('default', file, reporter, token());
+        assert.deepStrictEqual(reporter.of('started').map((c) => c[1]), allIds(file));
     });
 
     test('a failed build errors every id and returns no executable', async () => {

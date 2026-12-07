@@ -66,6 +66,11 @@ suite('Ceedling releases', () => {
         assert.deepStrictEqual(applicationRelease({ launcher: '1.1.10', application: '1.1.10' }), { release: '1.1.10', exactRelease: false });
     });
 
+    // Only a whole hexadecimal suffix is a commit. `-beta` merely starts like one.
+    test('before Ceedling 1.2.2, a suffix that is no commit shows no build', () => {
+        assert.deepStrictEqual(applicationRelease({ launcher: '1.1.10-beta', application: '1.1.10-beta' }), { release: '1.1.10', exactRelease: false });
+    });
+
     test("from Ceedling 1.2.2, a launcher reports another installation's own release exactly", () => {
         assert.deepStrictEqual(applicationRelease({ launcher: '1.2.2-0a1b2c3', application: '1.2.0-13a540f' }), { release: '1.2.0', exactRelease: true });
         assert.deepStrictEqual(applicationRelease({ launcher: '1.2.2', application: '1.2.1' }), { release: '1.2.1', exactRelease: true });

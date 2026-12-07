@@ -41,12 +41,32 @@ suite('testBuildName', () => {
         assert.strictEqual(nested('test/unit/test_calc.c', ['test/unit/']), 'test_calc');
         assert.strictEqual(nested('test/unit/test_calc.c', ['  +: test  ']), 'unit/test_calc');
         assert.strictEqual(nested('test/support/x/test_calc.c', ['+:test/**', '-:test/support']), 'x/test_calc');
+        assert.strictEqual(nested('test/unit/x/test_calc.c', ['test/unit/']), 'x/test_calc');
+        assert.strictEqual(nested('test/unit/test_calc.c', ['test/u*']), 'unit/test_calc');
+    });
+
+    // Only a leading `+:` or `-:` decorates a path. Elsewhere it is part of a folder's name.
+    test("a test path's `+:` or `-:` past its start stays in its root", () => {
+        assert.strictEqual(nested('test/a-:b/unit/test_calc.c', ['test/a-:b']), 'unit/test_calc');
+    });
+
+    test('a file keeps only its last extension in its name, as it does in the newer layouts', () => {
+        assert.strictEqual(nested('test/unit/test.calc.c', ['+:test/**']), 'unit/test.calc');
+        assert.strictEqual(named('test/unit/test.calc.c', 'flat'), 'test.calc');
     });
 
     test('a file under no usable test path builds under its bare name', () => {
         assert.strictEqual(nested('other/unit/test_calc.c', ['+:test/**']), 'test_calc');
         assert.strictEqual(nested('test/unit/test_calc.c', ['**/unit']), 'test_calc');
         assert.strictEqual(nested('test_calc.c', ['+:test/**']), 'test_calc');
+    });
+
+    // A glob in a test path's first segment leaves it no root, even beside a folder named like the
+    // glob, or a file whose path is absolute.
+    test('a test path led by a glob places no file, wherever the file lies', () => {
+        assert.strictEqual(nested('/unit/test_calc.c', ['**/unit']), 'test_calc');
+        assert.strictEqual(nested('**/unit/x/test_calc.c', ['**/unit']), 'test_calc');
+        assert.strictEqual(nested('te/x/test_calc.c', ['te*']), 'test_calc');
     });
 
     // Ceedling cuts `/*` to the root directory `/`, which then holds nothing, as `//` starts no path.
@@ -72,6 +92,7 @@ suite('testBuildName', () => {
         assert.strictEqual(fromRoot('test/../other/test_x.c'), 'other/test_x');
         assert.strictEqual(fromRoot('test/unit/test.calc.c'), 'test/unit/test.calc');
         assert.strictEqual(fromRoot('test/Unit/Test_Calc.C'), 'test/Unit/Test_Calc');
+        assert.strictEqual(fromRoot('test/unit/test_calc.cpp'), 'test/unit/test_calc');
         assert.strictEqual(fromRoot('/ws/test/test_x.c'), 'test/test_x');
     });
 
@@ -113,6 +134,7 @@ suite('testExecutableName', () => {
         assert.strictEqual(testExecutableName('test/unit/test_calc.c', '.out'), 'test_calc.out');
         assert.strictEqual(testExecutableName('test\\unit\\test_calc.c', '.exe'), 'test_calc.exe');
         assert.strictEqual(testExecutableName('test/test.calc.c', '.out'), 'test.calc.out');
+        assert.strictEqual(testExecutableName('test/unit/test_calc.cpp', '.elf'), 'test_calc.elf');
     });
 
     // Only the build directory escapes a marker. Ruby's File.extname leaves a dotfile whole.
@@ -128,10 +150,23 @@ suite('chooseExecutable', () => {
         assert.deepStrictEqual(chooseExecutable([undefined, 5], [undefined, 6]), { chosen: 1, found: true });
     });
 
+    // A clean build may delete the release's own executable and link it elsewhere.
+    test('a candidate the build deleted was not written', () => {
+        assert.deepStrictEqual(chooseExecutable([5, 7], [undefined, 7]), { chosen: 1, found: true });
+    });
+
     // A delta build may relink nothing.
     test('with nothing written, the newest that exists wins, else the release\'s own', () => {
         assert.deepStrictEqual(chooseExecutable([3, 7], [3, 7]), { chosen: 1, found: true });
+        assert.deepStrictEqual(chooseExecutable([7, 3], [7, 3]), { chosen: 0, found: true });
+        assert.deepStrictEqual(chooseExecutable([3, 7, 5], [3, 7, 5]), { chosen: 1, found: true });
         assert.deepStrictEqual(chooseExecutable([undefined, undefined], [undefined, undefined]), { chosen: 0, found: false });
+    });
+
+    // An archive or a reproducible build may date a file at the epoch, 0.
+    test('of equally new candidates the earlier wins, and a file dated 0 still exists', () => {
+        assert.deepStrictEqual(chooseExecutable([5, 5], [5, 5]), { chosen: 0, found: true });
+        assert.deepStrictEqual(chooseExecutable([0], [0]), { chosen: 0, found: true });
     });
 });
 

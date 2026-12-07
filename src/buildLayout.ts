@@ -81,8 +81,9 @@ export function testBuildName(testId: string, layout: TestBuildLayout, project: 
         return projectPathBuildName(testId, project.projectDir, project.platform);
     }
     const id = testId.replace(/\\/g, '/');
-    const name = id.replace(/^.*\//, '').replace(/\.[^.]*$/, '');
-    const directory = id.includes('/') ? id.slice(0, id.lastIndexOf('/')) : '.';
+    const name = id.replace(/.*\//, '').replace(/\.[^.]*$/, '');
+    // A file in no directory has the empty one, which no test path's root names.
+    const directory = id.slice(0, Math.max(id.lastIndexOf('/'), 0));
     const roots = project.testPaths.map((testPath) => testPathRoot(testPath.replace(/\\/g, '/'))).filter((root) => root !== '');
     const [root] = roots.filter((r) => directory === r || directory.startsWith(`${r}/`)).sort((a, b) => b.length - a.length);
     return layout === 'testRoot' && root !== undefined && directory !== root ? `${directory.slice(root.length + 1)}/${name}` : name;
@@ -93,7 +94,7 @@ export function testBuildName(testId: string, layout: TestBuildLayout, project: 
 // File.extname leaves a dotfile's name whole. A marker-named file keeps its name, which only its
 // build directory escapes.
 export function testExecutableName(testId: string, extension: string): string {
-    return `${testId.replace(/\\/g, '/').replace(/^.*\//, '').replace(/(?<=.)\.[^.]*$/, '')}${extension}`;
+    return `${testId.replace(/\\/g, '/').replace(/.*\//, '').replace(/(?<=.)\.[^.]*$/, '')}${extension}`;
 }
 
 // A segment Ceedling would read as one of its markers, in any case, perhaps already escaped.
@@ -108,26 +109,29 @@ function projectPathBuildName(testId: string, projectDir: string, platform: Node
     // Ruby's File.extname leaves a dotfile's name whole.
     const withoutExtension = testId.replace(/\\/g, '/').replace(/(?<=[^/])\.[^./]*$/, '');
     const relative = paths.relative(projectDir, paths.resolve(projectDir, withoutExtension));
-    const segments = (text: string) => text.split(/[\\/]/).filter((segment) => segment !== '' && segment !== '.');
+    // A normalized path holds no `.`, but an absolute one, or a share's, leads with empty segments.
+    const segments = (text: string) => text.split(/[\\/]/).filter((segment) => segment !== '');
     const escape = (segment: string) => MARKER_NAMED.test(segment) ? `_${segment}` : segment;
     if (relative.startsWith('\\\\')) {
         return ['_unc_', ...segments(relative).map(escape)].join('/');
     }
     if (paths.isAbsolute(relative)) {
-        const [drive, ...rest] = segments(relative);
-        return ['_abs_', (drive ?? '').replace(/:$/, '').toUpperCase(), ...rest.map(escape)].join('/');
+        // A resolved Windows path leads with its drive, such as `d:`, whose letter names it.
+        // Stryker disable next-line StringLiteral: unreachable, since an absolute path always has a drive
+        const [drive = '', ...rest] = segments(relative);
+        return ['_abs_', drive.charAt(0).toUpperCase(), ...rest.map(escape)].join('/');
     }
     return segments(relative).map((segment) => segment === '..' ? '_up_' : escape(segment)).join('/');
 }
 
 // A test path without its `+:` or `-:` decorator, cut back to the directory before its first glob,
-// as Ceedling's FilePathUtils.no_decorators does. Empty when a glob leads it.
+// as Ceedling's FilePathUtils.no_decorators does. Empty when a glob leads it. Ceedling cuts `/*`
+// back to the filesystem root, `/`, which holds no test file's directory, so it is empty too.
 function testPathRoot(testPath: string): string {
     const bare = testPath.trim().replace(/^[+-]:/, '').trim();
     const glob = bare.search(/[*?{}]/);
     if (glob < 0) {
         return bare.replace(/\/$/, '');
     }
-    const separator = bare.lastIndexOf('/', glob - 1);
-    return separator < 0 ? '' : separator === 0 ? '/' : bare.slice(0, separator);
+    return bare.slice(0, Math.max(bare.lastIndexOf('/', glob - 1), 0));
 }
