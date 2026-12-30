@@ -6,7 +6,7 @@ Tests run from VS Code’s _Testing_ view or from the editor, and their results 
 
 Every test in the _Testing_ view has run and debug buttons, and so does every test file. The editor’s gutter shows the same buttons beside each test function and parameterized case.
 
-![Running tests from the gutter](../assets/images/run.png){ width="276" }
+![Running tests from the gutter](../assets/images/testRunDebugButtons.png){ width="276" }
 
 The view groups tests by where they come from. Each workspace folder holding a Ceedling project adds an entry. A folder holding one project lists that project’s test files directly beneath its entry. A folder holding several lists each project beneath its entry, with the project’s test files beneath that. [Project labels][project-labels] explains how entries and projects are labeled.
 
