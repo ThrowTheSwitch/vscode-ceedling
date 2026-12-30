@@ -4,7 +4,7 @@ This document tells the story of each release: the highlights worth reading befo
 
 ---
 
-# Unreleased
+# 2.1.0 — 2026-12-30
 
 This release makes the _Testing_ view agree with Ceedling exactly, supports Ceedling through 1.2.4, and makes everyday use more dependable.
 

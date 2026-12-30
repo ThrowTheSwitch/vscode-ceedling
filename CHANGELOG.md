@@ -4,7 +4,7 @@ This document is the terse, itemized record of what changed in each release. Its
 
 ---
 
-# [Unreleased]
+# [2.1.0] — 2026-12-30
 
 📖 The extension’s documentation has outgrown its README and the Marketplace listing. It now has its own searchable online docs, [docs.throwtheswitch.org/vscode-ceedling](https://docs.throwtheswitch.org/vscode-ceedling/latest/). Start there to install, configure, and use the extension.
 
