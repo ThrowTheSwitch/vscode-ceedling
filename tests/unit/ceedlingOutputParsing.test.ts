@@ -165,7 +165,7 @@ suite('extractTestFunctionName', () => {
 });
 
 suite('testCaseFilterMatchedExactly', () => {
-    // Real names from tests/manual/test/test_calculator.c. Ceedling's substring filter
+    // Real names from tests/manual/single-root/test/test_calculator.c. Ceedling's substring filter
     // --test-case=test_add_should_ReturnSum also runs test_add_should_ReturnSumButIsDeliberatelyWrong.
     test('detects the real substring-collision case', () => {
         const reported = [

@@ -11,7 +11,7 @@
 # It needs Ceedling 1.2.0 or later, for dumpconfig --stdout.
 set -u
 rm -f /tmp/stop /tmp/discovery-failures
-mkdir -p /ws/a && cp -R /workspace/tests/manual/. /ws/a/ && rm -rf /ws/a/build
+mkdir -p /ws/a && cp -R /workspace/tests/manual/single-root/. /ws/a/ && rm -rf /ws/a/build
 cd /ws/a
 M="--mixin /workspace/assets/mixins/report-tests-log-factory.yml"
 ceedling version | grep 'Ceedling =>'

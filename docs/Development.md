@@ -153,11 +153,11 @@ Shows this repo’s own TypeScript build errors. The extension has a separate pr
 
 Exercising the extension needs a real Ceedling project, open as its own workspace.
 
-This repo ships one, at [`tests/manual/`](../tests/manual/).
+This repo ships one, at [`tests/manual/single-root/`](../tests/manual/single-root/).
 
-In the Development Host: File, Open Folder, pick `tests/manual/`.
+In the Development Host: File, Open Folder, pick `tests/manual/single-root/`.
 
-This is a separate workspace from this repo’s own root. This repo’s own `.vscode/launch.json` launches the Development Host itself, one level up. `tests/manual/`’s own `.vscode/launch.json` is what the extension uses inside that second window.
+This is a separate workspace from this repo’s own root. This repo’s own `.vscode/launch.json` launches the Development Host itself, one level up. `tests/manual/single-root/`’s own `.vscode/launch.json` is what the extension uses inside that second window.
 
 Open the Testing view. It discovers the tests in all three test files. The tree follows your edits on its own. The refresh icon forces a full rediscovery.
 
@@ -172,7 +172,7 @@ Click a test’s debug icon to debug it. A breakpoint in `src/Calculator.c` hits
 
 Try the Clean and Clobber buttons, in the Testing view’s own toolbar.
 
-Introduce a syntax error in `test_calculator.c`. Save. Run the test again. The error lands in the Problems panel. `tests/manual/.vscode/settings.json` already enables problem matching for this. Revert the edit after.
+Introduce a syntax error in `test_calculator.c`. Save. Run the test again. The error lands in the Problems panel. `tests/manual/single-root/.vscode/settings.json` already enables problem matching for this. Revert the edit after.
 
 Run `test_calculator_crash.c`. `test_should_crash` dereferences a null pointer. `project.yml`’s `:use_backtrace` ⇒ `:simple` setting catches the crash and reports it as a normal failed test at the exact crashing line instead of a bare timeout or a silently stopped run.
 
@@ -222,7 +222,7 @@ The `bullseye` suite needs Bullseye Coverage, which is commercial and can’t li
 
 | Suite | Checks | Versions |
 |---|---|---|
-| `stress` | Random runs of files, functions, and projects, debug builds, discoveries, reparses, cleans, and clobbers overlap across four projects, two of them sharing a directory. A fifth are cancelled at a random moment. Each completed run must report each of its own tests once, with the outcome [`tests/manual/`](../tests/manual/) expects. Each discovery must list every project’s test files. No Ceedling process or temporary file may be left. `--shared-build-root` gives all four projects one build root. Takes seconds (60), operations at once (6), and a seed (1). Before Ceedling 1.1.0, a build with more than one thread, as `tests/manual/` sets, now and then links a test without its own source ([Ceedling PR #1126](https://github.com/ThrowTheSwitch/Ceedling/pull/1126)). The extension reports that failure as it should, so a run’s results from the test linker’s `undefined reference` to `add` are forgiven, and the run counted. Any other problem in the run still fails. | All |
+| `stress` | Random runs of files, functions, and projects, debug builds, discoveries, reparses, cleans, and clobbers overlap across four projects, two of them sharing a directory. A fifth are cancelled at a random moment. Each completed run must report each of its own tests once, with the outcome [`tests/manual/single-root/`](../tests/manual/single-root/) expects. Each discovery must list every project’s test files. No Ceedling process or temporary file may be left. `--shared-build-root` gives all four projects one build root. Takes seconds (60), operations at once (6), and a seed (1). Before Ceedling 1.1.0, a build with more than one thread, as `tests/manual/single-root/` sets, now and then links a test without its own source ([Ceedling PR #1126](https://github.com/ThrowTheSwitch/Ceedling/pull/1126)). The extension reports that failure as it should, so a run’s results from the test linker’s `undefined reference` to `add` are forgiven, and the run counted. Any other problem in the run still fails. | All |
 | `coverage` | Exact outcomes one run at a time: gcovr preferred over ReportGenerator, counters reset or kept, a function run, a source above the project, ReportGenerator alone. Then coverage runs overlapping plain runs, discovery, reparses, and clean. Takes seconds (60), operations at once (5), and a seed (1). | All. 1.0.0’s image has no ReportGenerator, so its checks skip. |
 | `gated` | The engine’s per-version command lines, on same-named test files: coverage tasks named by path from 1.2.1, or by bare name with a warning on 1.2.0. Also `:report_task:`, a changed `--test-case` filter, plain runs, and a debug build’s executable, checked against what Ceedling built. | 1.2.0 and later |
 | `layout` | Exact test build directories in a project with two test roots. Each debug build must return the one executable Ceedling just built, every older copy deleted first. A coverage request whose filter falls back to a whole-file rerun must give the hits of a request that ran the whole file at once. | 1.2.0 and later. Coverage from 1.2.1, since 1.2.0’s `gcov:` tasks can’t name either file. |
@@ -268,14 +268,14 @@ Two launcher features rest on Ceedling 1.2.2’s `ceedling version`. A 1.2.2 lau
   - `ceedlingAlone()`, which runs Ceedling directly with the engine’s environment;
   - the leftover check;
   - `main()`, which prints the verdict and sets the exit code.
-- Fixtures live in [`tests/validation/workspaces/`](../tests/validation/workspaces/). `stress` copies [`tests/manual/`](../tests/manual/) instead.
+- Fixtures live in [`tests/validation/workspaces/`](../tests/validation/workspaces/). `stress` copies [`tests/manual/single-root/`](../tests/manual/single-root/) instead.
 - A new suite is a `.ts` file in `tests/validation/`. Add it to `all` in `run.sh`, which accepts only the suites `all` names. `matrix.sh` then runs it too.
 
 ## 6. Manual Testing Plan
 
 This checklist confirms the extension’s behavior in a real VS Code, where unit and integration tests can’t reach. Run it before a release, against the final code on the integration branch, on Ceedling 1.0.0, 1.1.10, 1.2.0, and the newest 1.2 release. Run `just validate-matrix` first.
 
-Every step runs against [`tests/manual/`](../tests/manual/), opened as its own folder in the Development Host.
+Every step runs against [`tests/manual/single-root/`](../tests/manual/single-root/), opened as its own folder in the Development Host.
 
 - [ ] **Discovery.** The Testing view lists all three test files, confirming discovery works.
 - [ ] **Run all.** In `test_calculator.c`, two tests pass, one fails, and one is ignored. Each shows the correct message. `test_add_should_HandleSpaceBeforeParen` shows as passed, not skipped.
@@ -289,20 +289,20 @@ Every step runs against [`tests/manual/`](../tests/manual/), opened as its own f
 - [ ] **Clean.** The Testing view’s Clean button clears `build/`.
 - [ ] **Clobber.** The Clobber button does a harder reset. It also succeeds.
 - [ ] **Problem matching.** A deliberate syntax error in `test_calculator.c` surfaces in the Problems panel. It squiggles at the error line. The Testing view’s own message for the erroring test shows the same compiler message, not a bare `stdout:` label. Revert the edit after.
-- [ ] **Settings change.** Toggle `ceedlingExplorer.prettyTestLabel` to `false` in `tests/manual/.vscode/settings.json`. Labels lengthen at once, with no refresh or window reload. Revert after.
-- [ ] **Test file hierarchy.** Set `"ceedlingExplorer.testFileHierarchy": true` in `tests/manual/.vscode/settings.json`, and add `test/alpha/test_nested.c` with one test. The Testing view shows `test/` › `alpha/` › `nested`. Running `test/` runs each of its test files. Debugging `test/` debugs its first file, with a notification saying so. _Go to Test_ on `alpha/` reveals the folder in the Explorer. Remove the setting, and the files return to a flat list. Delete the file after.
+- [ ] **Settings change.** Toggle `ceedlingExplorer.prettyTestLabel` to `false` in `tests/manual/single-root/.vscode/settings.json`. Labels lengthen at once, with no refresh or window reload. Revert after.
+- [ ] **Test file hierarchy.** Set `"ceedlingExplorer.testFileHierarchy": true` in `tests/manual/single-root/.vscode/settings.json`, and add `test/alpha/test_nested.c` with one test. The Testing view shows `test/` › `alpha/` › `nested`. Running `test/` runs each of its test files. Debugging `test/` debugs its first file, with a notification saying so. _Go to Test_ on `alpha/` reveals the folder in the Explorer. Remove the setting, and the files return to a flat list. Delete the file after.
 - [ ] **Live editing.** Add a test function to `test_calculator.c` without saving. It appears in the Testing view within a second. Close the file without saving. It disappears.
 - [ ] **New test file.** Create `test/test_extra.c` with one test. It appears without a manual refresh. Delete it. It disappears.
 - [ ] **Non-Ceedling folder.** Add a folder with no project file to the workspace. No extra entry appears in the Testing view. The Ceedling entries are labeled with their folder names and a trailing `/`, e.g. `manual/`.
-- [ ] **Project labels.** The folder’s entry shows the project’s Ceedling project name, `VSCode-Ceedling Manual Test Project`, from `:project` ↳ `:name` in `tests/manual/project.yml`. Change that `:name` to `Calculator`, then save. The entry becomes `Calculator` without a refresh. Then set a `name` setting by adding `"ceedlingExplorer.projects": [{ "path": ".", "name": "Manual" }]` to `tests/manual/.vscode/settings.json`. The entry becomes `Manual`, since the `name` setting takes precedence. Remove the `:name` line and the setting, and the entry is `manual/`. Restore `project.yml` after.
+- [ ] **Project labels.** The folder’s entry shows the project’s Ceedling project name, `VSCode-Ceedling Manual Test Project`, from `:project` ↳ `:name` in `tests/manual/single-root/project.yml`. Change that `:name` to `Calculator`, then save. The entry becomes `Calculator` without a refresh. Then set a `name` setting by adding `"ceedlingExplorer.projects": [{ "path": ".", "name": "Manual" }]` to `tests/manual/single-root/.vscode/settings.json`. The entry becomes `Manual`, since the `name` setting takes precedence. Remove the `:name` line and the setting, and the entry is `manual/`. Restore `project.yml` after.
 - [ ] **Parameterized test.** All cases in `test_calculator_parametrized.c` pass, on Ceedling 1.0.0, 1.1.10, and 1.2.0. `test_add_MatrixCases` shows four cases. `test_add_CommentedOut` is not listed.
 - [ ] **Crash handling.** `test_should_crash` in `test_calculator_crash.c` shows as a failed test, at the exact crashing line, on every Ceedling version.
 - [ ] **Crash log link.** With Ceedling 1.1.0 or later running on a platform that supports `gdb`, set `:use_backtrace:` ⇒ `:gdb` in `project.yml` and re-run `test_should_crash`. Its failure message ends with a clickable link to the gdb log file. Revert the setting after.
 - [ ] **Diagnostics don’t go stale.** Introduce a syntax error, run just `test_add_should_ReturnSum` alone from its gutter icon. Confirm the error appears in the Problems panel. Fix the error, then run the whole file (not that same test again). Confirm the Problems panel entry is gone.
-- [ ] **No manual plugin setup.** `tests/manual/project.yml` deliberately leaves `report_tests_log_factory` disabled. Discovery and results still work, because the bundled mixin enables it. Every pass through this checklist confirms it.
-- [ ] **Configured mixin.** Add `"ceedlingExplorer.mixins": ["gcc"]`, or another [built-in toolchain target](https://throwtheswitch.github.io/Ceedling/1.1.0/configuration/mixins/#built-in-toolchain-mixins), to `tests/manual/.vscode/settings.json`. The tree rediscovers on its own. Run all, and the run still succeeds. The Ceedling Explorer log (Trace level) shows the extra `--mixin` flag, before the extension’s own bundled mixin. Revert the setting after.
+- [ ] **No manual plugin setup.** `tests/manual/single-root/project.yml` deliberately leaves `report_tests_log_factory` disabled. Discovery and results still work, because the bundled mixin enables it. Every pass through this checklist confirms it.
+- [ ] **Configured mixin.** Add `"ceedlingExplorer.mixins": ["gcc"]`, or another [built-in toolchain target](https://throwtheswitch.github.io/Ceedling/1.1.0/configuration/mixins/#built-in-toolchain-mixins), to `tests/manual/single-root/.vscode/settings.json`. The tree rediscovers on its own. Run all, and the run still succeeds. The Ceedling Explorer log (Trace level) shows the extra `--mixin` flag, before the extension’s own bundled mixin. Revert the setting after.
 - [ ] **Missing header.** On Ceedling 1.0.0, add `#include "missing.h"` to `test_calculator.c` and run it. The Problems panel shows the error at that `#include` line, in `test_calculator.c`. Revert after.
-- [ ] **Coverage with gcovr.** Without a coverage mixin, the Testing view offers no Run with Coverage. Add `"ceedlingExplorer.mixins": ["mixins/coverage-gcovr.yml"]` to `tests/manual/.vscode/settings.json`, and Run with Coverage appears. Run `test_calculator.c` with coverage. Its results match a plain run. The Test Coverage panel lists `src/Calculator.c` with a percentage. Inline coverage marks its executed and unexecuted lines. Keep the setting for the next checks.
+- [ ] **Coverage with gcovr.** Without a coverage mixin, the Testing view offers no Run with Coverage. Add `"ceedlingExplorer.mixins": ["mixins/coverage-gcovr.yml"]` to `tests/manual/single-root/.vscode/settings.json`, and Run with Coverage appears. Run `test_calculator.c` with coverage. Its results match a plain run. The Test Coverage panel lists `src/Calculator.c` with a percentage. Inline coverage marks its executed and unexecuted lines. Keep the setting for the next checks.
 - [ ] **Coverage of one run.** Run with coverage a single test of `test_calculator.c`, then the whole file. Each run’s hit counts reflect only that run. Set `"ceedlingExplorer.coverageResetsCounters": false`, and repeat the file run twice. The hit counts grow. Revert the setting after.
 - [ ] **Coverage with ReportGenerator.** With ReportGenerator installed, use `mixins/coverage-reportgenerator.yml` in place of the gcovr mixin. Coverage shows as with gcovr, including function rows in the Test Coverage panel.
 - [ ] **Coverage of same-named test files.** Add `test/alpha/test_dup.c` and `test/beta/test_dup.c`, each with one test calling a different function of `src/Calculator.c`. On 1.2.1, Run with Coverage each file. Each passes and shows only its own function as executed. On 1.2.0, the same run errors with Ceedling’s ambiguous file reference error, and the Ceedling Explorer log warns about the ambiguous name. Revert after.

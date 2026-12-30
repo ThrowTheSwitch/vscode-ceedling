@@ -1,8 +1,8 @@
 # Manual Test Project
 
-This folder is a small, real Ceedling project for exercising the extension by hand. [docs/Development.md](../../docs/Development.md) explains how to open it in the Extension Development Host and walks through the manual testing plan.
+[`single-root/`](single-root/) is a small, real Ceedling project for exercising the extension by hand. [docs/Development.md](../../docs/Development.md) explains how to open it in the Extension Development Host and walks through the manual testing plan.
 
-## Layout
+## Layout of `single-root/`
 
 The project tests one tiny module with three test files, each exercising different extension features.
 

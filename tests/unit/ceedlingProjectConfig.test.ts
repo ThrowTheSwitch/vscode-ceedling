@@ -327,12 +327,12 @@ suite('projectState', () => {
         assert.strictEqual(state.reportPluginEnabled, false);
     });
 
-    // Real `ceedling dumpconfig` output, captured against tests/manual (see fixtures/dumpconfig).
+    // Real `ceedling dumpconfig` output, captured against tests/manual/single-root (see fixtures/dumpconfig).
     test('real dumpconfig output without the bundled mixin lacks the report plugin', () => {
         assert.strictEqual(projectState(dumpconfigFixture('manual-project-no-report-plugin.yml'), 'linux').reportPluginEnabled, false);
     });
 
-    // Captured with `ceedling dumpconfig --stdout` from Ceedling 1.2.0, against tests/manual plus the bundled mixin.
+    // Captured with `ceedling dumpconfig --stdout` from Ceedling 1.2.0, against tests/manual/single-root plus the bundled mixin.
     test('real Ceedling 1.2.0 `dumpconfig --stdout` output reads as the manual project', () => {
         const resolved = yaml.safeLoad(fs.readFileSync(path.resolve(fixturesRoot, 'ceedling-1.2.0', 'dumpconfig-stdout.yml'), 'utf8'));
         const state = projectState(resolved, 'linux');

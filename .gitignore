@@ -5,7 +5,7 @@ out-test/
 out-validate/
 .vscode-test/
 **/*.vsix
-tests/manual/build/
+tests/manual/**/build/
 
 # macOS junk
 .DS_Store

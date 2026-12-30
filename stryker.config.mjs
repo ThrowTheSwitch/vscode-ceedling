@@ -39,5 +39,5 @@ export default {
     // Stryker copies the project into a sandbox for each run. Build output, reports, and the
     // docs site's files are rebuilt or unused there. Each is anchored at the root, since an
     // unanchored `coverage/` would also drop the validation suites' coverage workspace.
-    ignorePatterns: ['/out/', '/out-test/', '/out-validate/', '/coverage/', '/site/', '/.docsenv/', '/.vscode-test/', '/tests/manual/build/', '/*.vsix'],
+    ignorePatterns: ['/out/', '/out-test/', '/out-validate/', '/coverage/', '/site/', '/.docsenv/', '/.vscode-test/', '/tests/manual/**/build/', '/*.vsix'],
 };
