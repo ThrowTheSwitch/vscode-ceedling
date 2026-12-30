@@ -35,7 +35,7 @@ A single test’s run reruns its whole file when Ceedling’s filter also select
 
 gcovr and ReportGenerator write the same report format, but they differ in what they include.
 
-- **Sources outside the project.** gcovr reports only files beneath its `:gcov:` ↳ `:gcovr:` ↳ `:report_root:`, which defaults to the project directory. To include sources above the project, set it to a directory that holds them all, e.g. `".."`. ReportGenerator includes every source directory in `:paths:`.
+- **Sources outside the project.** gcovr reports only files beneath its `:gcov:` ↳ `:gcovr:` ↳ `:report_root:`. From Ceedling 1.2.4, it defaults to the nearest directory holding the project and all its sources. A set root that leaves a source out stops the build. Before 1.2.4, it defaults to the project directory, and gcovr 8.9 or later stops the build on a source above it. To include such sources, set it to a directory that holds them all, e.g. `".."`. ReportGenerator includes every source directory in `:paths:`.
 - **Functions.** The _Test Coverage_ panel lists functions when the report names them. ReportGenerator’s reports do. gcovr’s do in some versions, e.g. 8.6, and not in others, e.g. 5.0 and 7.2. Line and branch coverage appear either way.
 - **Sources earlier runs built.** ReportGenerator lists every source an earlier coverage build compiled, at 0% when this run didn’t execute it. gcovr leaves those out.
 - **Both tools.** With both enabled, the extension reads gcovr’s report.
@@ -46,7 +46,7 @@ A gcov run shows no coverage for one of a few gcov reasons, beside those every p
 
 - **No Cobertura report configured.** A notification says to add `Cobertura` to `:gcov:` ↳ `:reports:`.
 - **No report tool.** The report tool isn’t installed where Ceedling runs, or isn’t on that shell’s `PATH`. A notification names the report it expected.
-- **No sources in the report.** gcovr reports only sources beneath its `:report_root:`, as above.
+- **No sources in the report.** Before Ceedling 1.2.4, gcovr leaves out sources above its `:report_root:`, as above.
 
 [coverage]: index.md
 [coverage-guide]: ../../howto/code-coverage.md

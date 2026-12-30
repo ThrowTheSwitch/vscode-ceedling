@@ -103,7 +103,7 @@ Each variation below changes one thing about the basic setup.
 
 ### Sources above the project
 
-gcovr reports only sources beneath its report root, which is the project’s directory by default. A project whose sources sit above it, e.g. in a sibling `../src`, needs a wider root. ReportGenerator includes every source directory in `:paths:` already, and Bullseye every source its builds compile.
+gcovr reports only sources beneath its report root. From Ceedling 1.2.4, the default root holds the project and all its sources, so this needs no setting. Before 1.2.4, the default is the project’s directory. A project whose sources sit above it, e.g. in a sibling `../src`, then needs a wider root. Without one, gcovr leaves those sources out, or, from gcovr 8.9, stops the build. ReportGenerator includes every source directory in `:paths:` already, and Bullseye every source its builds compile.
 
 <!-- example: mixin coverage-report-root -->
 

@@ -4,7 +4,7 @@ This guide moves a project to another Ceedling release, newer or older, and brin
 
 ## What you need
 
-- The Ceedling release to move to, 1.0.0 or later. Ceedling 1.0.0 through 1.2.3 are supported.
+- The Ceedling release to move to, 1.0.0 or later. Ceedling 1.0.0 through 1.2.4 are supported.
 
 ## Steps
 
@@ -17,7 +17,7 @@ This guide moves a project to another Ceedling release, newer or older, and brin
 
 Clobber a project after any upgrade or downgrade of its Ceedling. This is standard practice for every Ceedling project, with or without this extension. Releases may build differently or in different places, and another release’s build output stays until a clobber removes it. A later build or report can then read that output, e.g. gcov’s coverage reports, which read every counter on disk.
 
-When the new release’s first build warns that it found an earlier build layout, the extension also offers to clobber the project. Choosing _Clobber_ waits for the runs under way to finish. Not every change of release warns, so clobber whether or not the offer appears.
+When the new release’s first build warns that an earlier release built the project, the extension also offers to clobber it. Choosing _Clobber_ waits for the runs under way to finish. Not every change of release warns, so clobber whether or not the offer appears.
 
 ## Launch configurations
 

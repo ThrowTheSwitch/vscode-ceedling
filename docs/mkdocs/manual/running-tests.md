@@ -72,6 +72,8 @@ Parameterized tests need one project setting. Unity’s markers take effect only
 
 Ceedling 1.0.0 also needs test-file preprocessing off, since its preprocessing loses the markers. Set `:project` ↳ `:use_test_preprocessor` to `:none`, its default, or to `:mocks`. Ceedling 1.1.0 and later handle parameterized tests either way.
 
+From Ceedling 1.2.4, a case’s arguments may hold braces, as a compound literal does, e.g. `TEST_CASE((Point){1, 2}, 3)`. The type must come from a header the test file includes, since the generated test runner uses it too. Before 1.2.4, such a test file doesn’t build.
+
 Running one case runs all the cases of its function, since Ceedling selects tests by function. Every case reports its own result.
 
 ## Results
@@ -118,7 +120,7 @@ The _Testing_ view’s toolbar has Clean and Clobber buttons. They run `ceedling
 
 ## After changing Ceedling releases
 
-Clobber each project with the toolbar button after any upgrade or downgrade of its Ceedling, as for any Ceedling project. Another release’s build output stays until a clobber, and a later build or report can read it. When the new release’s first build warns that it found an earlier build layout, the extension also offers to clobber the project. Accepting it clobbers once the runs under way finish. [Upgrade Ceedling][upgrade] covers the whole change.
+Clobber each project with the toolbar button after any upgrade or downgrade of its Ceedling, as for any Ceedling project. Another release’s build output stays until a clobber, and a later build or report can read it. When the new release’s first build warns that an earlier release built the project, the extension also offers to clobber it. Accepting it clobbers once the runs under way finish. [Upgrade Ceedling][upgrade] covers the whole change.
 
 [debugging]: debugging.md
 [projects]: configuration.md#ceedlingexplorerprojects

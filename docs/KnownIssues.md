@@ -15,7 +15,12 @@ This document lists the problems currently known, grouped by the Ceedling versio
 
 ## Changing Ceedling releases
 
-1. The extension offers to clobber a project only when Ceedling’s first build after a change of release warns that it found an earlier build layout. A release before 1.2.0 never warns, nor does a build whose verbosity hides Ceedling’s warnings. Clobber by hand after any upgrade or downgrade, as for any Ceedling project, with the _Testing_ view’s Clobber button.
+1. The extension offers to clobber a project only when Ceedling’s first build after an upgrade warns that an earlier one built the project. Before 1.2.4, Ceedling warns only where its build layout moved. Ceedling never gives this warning after a downgrade, nor before 1.2.0, nor in a build whose verbosity hides Ceedling’s warnings. Clobber by hand after any upgrade or downgrade, as for any Ceedling project, with the _Testing_ view’s Clobber button.
+
+## Ceedling versions before 1.2.4
+
+1. A parameterized test whose arguments contain braces, e.g. `TEST_CASE((Point){1, 2})`, stops its test file from building. The _Testing_ view shows its function without cases. Ceedling’s test runner generator before 1.2.4 ends the marker at the brace. Build the value inside the test function from plain arguments instead. Ceedling 1.2.4 fixes this.
+2. A coverage run through gcovr leaves out sources above the project’s directory, e.g. in `../src`, unless `:gcov` ↳ `:gcovr` ↳ `:report_root` names a directory holding them. With gcovr 8.9 or later, the coverage build fails instead. See [Sources above the project](https://docs.throwtheswitch.org/vscode-ceedling/latest/howto/code-coverage/#sources-above-the-project). Ceedling 1.2.4 chooses such a directory by default ([Ceedling#1476](https://github.com/ThrowTheSwitch/Ceedling/issues/1476)).
 
 ## Ceedling 1.2.0 and 1.2.1
 
