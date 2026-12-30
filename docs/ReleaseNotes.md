@@ -10,7 +10,7 @@ This release makes the _Testing_ view agree with Ceedling exactly, adds Ceedling
 
 ## 👀 Highlights
 
-Test discovery now follows Ceedling’s own test runner exactly. Every test name and every parametrized case name matches what Ceedling reports. Before, a test declared with a space before its parameter list, or with its body on one line, stayed skipped even when it passed ([#14](https://github.com/ThrowTheSwitch/vscode-ceedling/issues/14)). Commented-out tests no longer appear. Unity’s `TEST_MATRIX()` and exclusive `TEST_RANGE(<start, end, step>)` cases now appear individually.
+Test discovery now follows Ceedling’s own test runner exactly. Every test name and every parameterized case name matches what Ceedling reports. Before, a test declared with a space before its parameter list, or with its body on one line, stayed skipped even when it passed ([#14](https://github.com/ThrowTheSwitch/vscode-ceedling/issues/14)). Commented-out tests no longer appear. Unity’s `TEST_MATRIX()` and exclusive `TEST_RANGE(<start, end, step>)` cases now appear individually.
 
 Project configuration now comes from Ceedling itself. The extension reads it with `ceedling dumpconfig`, so it sees the same merge a real build does, plugin defaults included. A mixin bundled with the extension enables the `report_tests_log_factory` plugin’s `cppunit` report, which the _Testing_ view reads results from. Editing `project.yml` to enable it is no longer necessary. New `ceedlingExplorer.mixins` and `ceedlingExplorer.projects[].mixins` settings apply Ceedling mixins of your own, for toolchain targets, CI overrides, or other configuration. See [Mixins](https://docs.throwtheswitch.org/vscode-ceedling/latest/manual/configuration/#mixins).
 
@@ -32,7 +32,7 @@ This release requires VS Code 1.88.0 or later, up from 1.74.0. VS Code 1.88.0 fi
 
 The `ceedlingExplorer.testCaseMacroAliases` and `ceedlingExplorer.testRangeMacroAliases` settings are removed. Ceedling recognizes only the literal `TEST_CASE`, `TEST_RANGE`, and `TEST_MATRIX` markers, so these settings never worked. See [BreakingChanges.md](BreakingChanges.md).
 
-Parametrized cases now appear in the _Testing_ view only when `:unity` ↳ `:use_param_tests` is enabled. That matches how Ceedling runs them. With it disabled, Ceedling runs a marked function once, and the view shows it once.
+Parameterized cases now appear in the _Testing_ view only when `:unity` ↳ `:use_param_tests` is enabled. That matches how Ceedling runs them. With it disabled, Ceedling runs a marked function once, and the view shows it once.
 
 `:unity: :test_prefix:` is no longer read. It was never a real Ceedling setting, only a misunderstanding inherited from the original extension. To change the prefix of test functions, set `:test_runner: :test_prefix:`, which Ceedling supports. The extension also no longer inspects Unity defines such as `-UNITY_SKIP_DEFAULT_RUNNER` to choose between the two. Projects using only `:test_runner: :test_prefix:` are unaffected.
 

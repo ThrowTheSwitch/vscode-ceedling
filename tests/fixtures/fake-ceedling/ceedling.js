@@ -187,7 +187,7 @@ function test(target, context) {
         return undefined;
     }
     // Ceedling's --test-case filter selects every function whose name contains it, with all their
-    // cases if parametrized.
+    // cases if parameterized.
     const testCase = option('test-case');
     const results = entries.flatMap(([file, entry]) => Object.entries(entry.results)
         .filter(([name]) => testCase === undefined || name.replace(/\(.*$/, '').includes(testCase))

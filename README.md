@@ -16,10 +16,10 @@ This Visual Studio Code [extension][marketplace] runs your [Ceedling] test suite
 
 Ceedling and its complementary [ThrowTheSwitch] pieces and parts are and always will be freely available and open source.
 
+🙏🏻 **[Please consider supporting Ceedling and this extension as a Github Sponsor][tts-sponsor]**
+
 💼 **_[Ceedling Suite][ceedling-suite]_** is a growing collection of paid products and services built around Ceedling to help you do even more.
 **_[Ceedling Assist][ceedling-assist]_** for support contracts and training is now available.
-
-🙏🏻 **[Please consider supporting Ceedling and this extension as a Github Sponsor][tts-sponsor]**
 
 [ThrowTheSwitch]: https://github.com/ThrowTheSwitch
 [ceedling-suite]: https://www.thingamabyte.com/ceedling
@@ -30,14 +30,14 @@ Ceedling and its complementary [ThrowTheSwitch] pieces and parts are and always 
 
 The extension brings your Ceedling tests into VS Code’s own testing tools.
 
-* Lists every test file, test function, and parametrized test case in the _Testing_ view, with each one’s state.
+* Lists every test file, test function, and parameterized test case in the _Testing_ view, with each one’s state.
+* Supports several Ceedling projects per workspace and Ceedling mixins.
+* Reports code coverage through VS Code’s built-in coverage UI using Ceedling’s [Gcov][gcov-plugin] or [Bullseye][bullseye-plugin] plugin.
 * Adds run and debug icons beside each test in the editor’s gutter.
 * Shows a failed test’s message at its failing line, in the _Testing_ view and in the editor.
 * Runs a single test function without running the rest of its file.
 * Keeps the test list current as you edit, add, or remove tests.
 * Reports compiler and linker problems in the editor and the _Problems_ panel, when configured.
-* Supports several Ceedling projects per workspace and Ceedling mixins.
-* Reports code coverage through VS Code’s built-in coverage UI via Ceedling’s [Gcov][gcov-plugin] or [Bullseye][bullseye-plugin] plugin.
 
 [gcov-plugin]: https://docs.throwtheswitch.org/Ceedling/latest/plugins/gcov/
 [bullseye-plugin]: https://docs.throwtheswitch.org/Ceedling/latest/plugins/bullseye/

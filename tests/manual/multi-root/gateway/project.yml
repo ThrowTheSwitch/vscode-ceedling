@@ -1,0 +1,22 @@
+# Its :name labels its folder's entry, in place of the workspace folder name.
+---
+:project:
+  :name: "Q-36"
+  :use_mocks: FALSE
+  :build_root: build
+  :test_file_prefix: test_
+  :default_tasks:
+    - test:all
+
+:plugins:
+  :enabled:
+    - report_tests_pretty_stdout
+
+:paths:
+  :test:
+    - "+:test/**"
+  :source:
+    - "src/**"
+  :include:
+    - "src/**"
+...

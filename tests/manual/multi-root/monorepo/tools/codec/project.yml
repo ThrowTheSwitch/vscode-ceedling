@@ -1,0 +1,22 @@
+# Its :name labels the project, since its entry in monorepo/.vscode/settings.json has no `name`.
+---
+:project:
+  :name: "Codec"
+  :use_mocks: FALSE
+  :build_root: build
+  :test_file_prefix: test_
+  :default_tasks:
+    - test:all
+
+:plugins:
+  :enabled:
+    - report_tests_pretty_stdout
+
+:paths:
+  :test:
+    - "+:test/**"
+  :source:
+    - "src/**"
+  :include:
+    - "src/**"
+...

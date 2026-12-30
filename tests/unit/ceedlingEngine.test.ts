@@ -327,7 +327,7 @@ suite('CeedlingEngine.discover', () => {
         assert.match(warnings[0].message, /custom\.xml/);
     });
 
-    test('parametrized cases follow the resolved :use_param_tests:', async () => {
+    test('parameterized cases follow the resolved :use_param_tests:', async () => {
         const world = new FakeCeedling();
         world.resolvedConfig = ':plugins:\n  :enabled:\n    - report_tests_log_factory\n';
         const { file } = await discovered(world);

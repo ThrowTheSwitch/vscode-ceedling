@@ -46,7 +46,7 @@ These guides walk through common needs step by step. Each one lists requirements
 
     Another Ceedling release, newer or older, picked up with a refresh and a clobber.
 
--   :material-table: **[Write Parametrized Tests][param]**
+-   :material-table: **[Write Parameterized Tests][param]**
 
     ---
 

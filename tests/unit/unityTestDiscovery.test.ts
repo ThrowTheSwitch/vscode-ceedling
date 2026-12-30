@@ -103,7 +103,7 @@ suite('discoverTests: TEST_CASE', () => {
             ['test_n(f(1), "a;b{c}")']);
     });
 
-    test('with parametrized tests disabled, a marked function is one test under its bare name', () => {
+    test('with parameterized tests disabled, a marked function is one test under its bare name', () => {
         assert.deepStrictEqual(namesIn('TEST_CASE(1)\nTEST_CASE(2)\nvoid test_p(int a) {}\n', { ...PARAMS_ON, useParamTests: false }),
             ['test_p']);
     });

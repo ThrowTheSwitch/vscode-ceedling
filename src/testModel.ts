@@ -1,6 +1,6 @@
 // The test tree discovery produces, and the interface a run reports results through. Engine and
 // controller share these types. Ids are scoped to one project, as `file::function` for a
-// function and `file::function(args)` for a parametrized case, matching the names in Ceedling's
+// function and `file::function(args)` for a parameterized case, matching the names in Ceedling's
 // reports.
 
 import { type CoverageReport } from './coberturaReport';
@@ -12,7 +12,7 @@ export type CeedlingTestFunction = {
     id: string,
     label: string,
     line: number,
-    // Empty unless the function is parametrized, in which case only the cases get results.
+    // Empty unless the function is parameterized, in which case only the cases get results.
     cases: CeedlingTestCase[],
 };
 
@@ -50,7 +50,7 @@ export interface RunReporter {
     coverage(outcome: CoverageOutcome): void;
 }
 
-// The ids that receive results: each parametrized function's cases, else the function itself.
+// The ids that receive results: each parameterized function's cases, else the function itself.
 export function leafIds(functions: readonly CeedlingTestFunction[]): string[] {
     return functions.flatMap((fn) => fn.cases.length > 0 ? fn.cases.map((c) => c.id) : [fn.id]);
 }

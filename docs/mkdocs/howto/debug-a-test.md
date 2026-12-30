@@ -13,7 +13,9 @@ This guide sets up debugging, so any test runs under the debugger from its debug
 1. **Install the debugger extension**, from VS Code’s _Extensions_ view.
 2. **Add a launch configuration.** Open `.vscode/launch.json` in the workspace folder, creating it if needed, and add the configuration for your platform below. Name it `ceedling`, which the extension looks for by default.
 3. **Set a breakpoint** in a test function.
-4. **Debug the test.** Choose the debug button beside the test, in the _Testing_ view or the editor’s gutter. The extension builds and runs the test file, then starts the debugger at your breakpoint.
+4. **Debug the test.** Choose the debug button beside the test in the _Testing_ view, the second of the two below. Or right-click the test’s icon in the editor’s gutter, and choose to debug it. The extension builds and runs the test file, then starts the debugger at your breakpoint.
+
+    ![A test's run and debug buttons in the Testing view](../assets/images/testRunDebugButtons.png){ width="276" }
 
 ## A configuration for each platform
 

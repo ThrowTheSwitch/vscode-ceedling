@@ -50,7 +50,7 @@ export function buildTestLabelRegex(testPrefix: string): RegExp {
     return new RegExp(`^(?:${testPrefix})_*(.*)`);
 }
 
-// The function name within a reported test name, without its file or parametrized arguments:
+// The function name within a reported test name, without its file or parameterized arguments:
 // "test/foo.c::test_add(2, 3)" gives "test_add". The file ends at the first `::`, since a case's
 // arguments may contain one, e.g. a string.
 export function extractTestFunctionName(reportedName: string): string {
@@ -62,7 +62,7 @@ export function extractTestFunctionName(reportedName: string): string {
 
 // Whether a --test-case run reported only the requested function. Ceedling's filter is a
 // substring match, so `test_add` also selects `test_add_more`. Several reported names are fine
-// when they are one parametrized function's cases.
+// when they are one parameterized function's cases.
 export function testCaseFilterMatchedExactly(requestedFunctionName: string, reportedNames: string[]): boolean {
     return reportedNames.every((name) => extractTestFunctionName(name) === requestedFunctionName);
 }

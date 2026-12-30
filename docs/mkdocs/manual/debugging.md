@@ -77,7 +77,7 @@ The extension tells you of each problem it can see before the debugger starts, r
 
 ## What a session covers
 
-Debugging always covers a whole test file. Ceedling compiles and runs each test file as one executable, so debugging one test function, or one parametrized case, still debugs its entire file. Set breakpoints in the test you care about, and expect the file’s other tests to run too.
+Debugging always covers a whole test file. Ceedling compiles and runs each test file as one executable, so debugging one test function, or one parameterized case, still debugs its entire file. Set breakpoints in the test you care about, and expect the file’s other tests to run too.
 
 Debugging several files at once, such as a [test folder][test-folders], debugs only the first, with a notification saying so.
 

@@ -12,7 +12,7 @@ The log shows information, warnings, and errors by default. Raise the channel’
 
 A project that can’t be discovered leaves its whole workspace folder without tests until the problem is fixed. A notification names the problem. Each message below is the start of one.
 
-- **“Could not run 'ceedling version' for project …”** Ceedling isn’t installed, or isn’t on the `PATH` of the shell the extension uses. Check that `ceedling version` works in a terminal. Set [`ceedlingExplorer.shellPath`][shell-path] to the shell where it does, or [`ceedlingExplorer.ceedlingCommand`][command] to the command that runs it.
+- **“Could not run 'ceedling version' for project …”** Ceedling isn’t installed, or isn’t on the `PATH` of the shell the extension uses. Check that `ceedling version` works in a terminal. If it does on macOS or Linux, first see [Ceedling runs in a terminal but not in the extension](#ceedling-runs-in-a-terminal-but-not-in-the-extension). Otherwise, set [`ceedlingExplorer.shellPath`][shell-path] to the shell where it does, or [`ceedlingExplorer.ceedlingCommand`][command] to the command that runs it.
 - **“Ceedling version … is not supported.”** The project runs a Ceedling older than 1.0.0. Upgrade Ceedling, or the copy in the project’s `vendor/ceedling`.
 - **“Ceedling stopped reporting its version for project …”** Ceedling itself stopped with an error, which the message quotes. A project file, a mixin, or a `:project` ↳ `:which_ceedling` that names a missing installation usually causes it.
 - **“Failed to resolve Ceedling's configuration for project …”** `ceedling dumpconfig` failed, and the message quotes Ceedling’s error. Check that the paths in [`ceedlingExplorer.projects`][projects] and every mixin exist.
@@ -25,6 +25,18 @@ A project that can’t be discovered leaves its whole workspace folder without t
 - **“Failed to load Ceedling project: …”** Discovery failed unexpectedly. Please [report it][issues], with the log’s copy of the message.
 
 A project the extension can’t find shows no notification at all. That happens when the project file isn’t at the workspace folder’s root, or when a `ceedlingExplorer.projects[].path` names a directory or YAML file without a project file to go with it. Name the project’s path in [`ceedlingExplorer.projects`][projects].
+
+### Ceedling runs in a terminal but not in the extension
+
+VS Code may have started without your shell’s `PATH`. This happens on macOS and Linux when VS Code is opened from the desktop or at login, rather than with the `code` command. VS Code then runs your shell once to read its environment, and gives up after 10 seconds by default. Every extension is left with the system’s basic `PATH`. A terminal still finds Ceedling because it reads your shell’s startup files itself.
+
+VS Code reports the failure as “Unable to resolve your shell environment in a reasonable time.” To find the message later, run _Developer: Open Logs Folder_ and look in `main.log`.
+
+Quit VS Code completely and reopen it. Reloading the window isn’t enough, because VS Code keeps the environment it started with. If the problem returns, speed up your shell’s startup files, or allow them more time in your user settings:
+
+```json
+"application.shellEnvironmentResolutionTimeout": 60
+```
 
 ## A run shows no results
 

@@ -24,6 +24,10 @@ This page covers what coverage runs share: what a run shows, how runs work, and 
 
 A coverage run shows each source file’s line, branch, and function coverage. The _Test Coverage_ panel lists every file the report covers. In the editor, inline coverage marks each line’s hits and each branch’s outcome. Test results appear in the _Testing_ view exactly as for a plain run.
 
+In this example, the tests leave gaps in one source file. Its percentage in the _Test Coverage_ panel falls short of 100%. In the editor, inline coverage marks the lines that ran, the lines that never ran, and a branch taken only one way.
+
+![The Test Coverage panel beside a source file with inline coverage](../../assets/images/coverage.png)
+
 The _Testing_ view offers _Run with Coverage_, beside _Run_ and _Debug_, while a project enables a coverage plugin. A folder whose projects enable both plugins offers a profile for each, _Coverage (gcov)_ and _Coverage (Bullseye)_. A coverage run rebuilds the tests with coverage instrumentation, which is slower. Plain runs don’t pay that cost, since only coverage runs use the plugins.
 
 ## Choosing a plugin

@@ -4,9 +4,13 @@ Tests run from VS Code’s _Testing_ view or from the editor, and their results 
 
 ## Where to run tests
 
-Every test in the _Testing_ view has run and debug buttons, and so does every test file. The editor’s gutter shows the same buttons beside each test function and parametrized case.
+Every test in the _Testing_ view has run and debug buttons, and so does every test file. They appear when you point at its row.
 
-![Running tests from the gutter](../assets/images/run.png){ width="276" }
+![A test's run and debug buttons in the Testing view](../assets/images/testRunDebugButtons.png){ width="276" }
+
+The editor’s gutter has an icon beside each test function and parameterized case. Choose it to run the test. Right-click it for the other choices, which include debugging and, while a project enables a coverage plugin, running with coverage.
+
+![The menu of a test's icon in the editor's gutter](../assets/images/gutterMenu.png){ width="450" }
 
 The view groups tests by where they come from. Each workspace folder holding a Ceedling project adds an entry. A folder holding one project lists that project’s test files directly beneath its entry. A folder holding several lists each project beneath its entry, with the project’s test files beneath that. [Project labels][project-labels] explains how entries and projects are labeled.
 
@@ -29,9 +33,19 @@ A workspace folder’s entry has one of two labels.
 - When the folder holds exactly one project, and that project has a `name` setting or a Ceedling project name, the entry shows the project’s label.
 - Otherwise, the entry shows the workspace folder name followed by `/`, e.g. `firmware/`. The trailing `/` marks a label that names a directory.
 
+VS Code shows these entries only when the _Testing_ view holds more than one. With a single workspace folder, the view usually lists the folder’s projects or test files directly, without an entry above them.
+
 A project gets its own node beneath the folder’s entry only when the folder holds several projects. A folder’s only project needs none, since the entry stands for it.
 
 For example, a workspace folder named `firmware` holding one `project.yml` with `:project` ↳ `:name` set to `Q-36` shows an entry labeled `Q-36`. Without that `:name`, the entry is `firmware/`.
+
+This multi-root workspace shows each kind of label.
+
+- `firmware/` holds one project with neither name, so its entry shows the workspace folder name.
+- `Q-36` is the Ceedling project name of the one project in its folder.
+- `monorepo/` holds three projects, so its entry shows the workspace folder name, and each project has a node beneath it. _Application_ and _Bootloader_ come from their `name` settings, and _Codec_ from its Ceedling project name.
+
+![Workspace folder entries and project labels in the Testing view](../assets/images/projectLabels.png){ width="390" }
 
 ## How a run calls Ceedling
 
@@ -45,18 +59,18 @@ Running a single test function runs only that function, through Ceedling’s `--
 
 Ceedling’s filter matches by substring, so a filter for `test_Add` also matches `test_AddOverflow`. When the filter matches another test in the file, the extension runs the whole file instead, and reports every test in it. The extension’s log says when that happens.
 
-## Parametrized test cases
+## Parameterized test cases
 
-Each case of a parametrized test appears beneath its function in the _Testing_ view, as Ceedling runs it. Unity’s `TEST_CASE()`, `TEST_RANGE()`, and `TEST_MATRIX()` all produce cases.
+Each case of a parameterized test appears beneath its function in the _Testing_ view, as Ceedling runs it. Unity’s `TEST_CASE()`, `TEST_RANGE()`, and `TEST_MATRIX()` all produce cases.
 
-Parametrized tests need one project setting. Unity’s markers take effect only with `:unity` ↳ `:use_param_tests` set to `true`. The _Testing_ view lists each case separately only then.
+Parameterized tests need one project setting. Unity’s markers take effect only with `:unity` ↳ `:use_param_tests` set to `true`. The _Testing_ view lists each case separately only then.
 
 ```yaml
 :unity:
   :use_param_tests: true
 ```
 
-Ceedling 1.0.0 also needs test-file preprocessing off, since its preprocessing loses the markers. Set `:project` ↳ `:use_test_preprocessor` to `:none`, its default, or to `:mocks`. Ceedling 1.1.0 and later handle parametrized tests either way.
+Ceedling 1.0.0 also needs test-file preprocessing off, since its preprocessing loses the markers. Set `:project` ↳ `:use_test_preprocessor` to `:none`, its default, or to `:mocks`. Ceedling 1.1.0 and later handle parameterized tests either way.
 
 Running one case runs all the cases of its function, since Ceedling selects tests by function. Every case reports its own result.
 
@@ -88,9 +102,13 @@ The prefixes come from the project’s own configuration, `:test_runner` ↳ `:t
 
 ## Test folders
 
-[`ceedlingExplorer.testFileHierarchy`][hierarchy] nests each test file under one node per folder of its path, which keeps a project with many test folders readable. It is off by default, so the _Testing_ view lists a project’s test files side by side.
+[`ceedlingExplorer.testFileHierarchy`][hierarchy] nests each test file under one node per folder of its path, which keeps a project with many test folders readable. It is off by default, so the _Testing_ view displays a project’s test files in a “flat” listing side by side.
 
 With it on, `test/LEDs/test_BlinkTask.c` shows as `test/` › `LEDs/` › `BlinkTask`. A folder’s label ends in `/`. A nested file’s label drops its path, since its folders show it. A `:paths` ↳ `:test` entry may name test files outside the project. Those stay beside the top-level folders, labeled as without the setting.
+
+Here `test/` holds two folders, `LEDs/` and `drivers/`, beside the top level test files in the parent directory.
+
+![Test files nested by folder in the Testing view](../assets/images/testFolders.png){ width="390" }
 
 Running a folder runs each test file beneath it, one file at a time, in the order Ceedling lists them. Debugging a folder debugs only the first test file Ceedling lists, with a notification saying so.
 

@@ -37,7 +37,7 @@ cp /tmp/out/cppunit_tests_report.xml tests/fixtures/ceedling-1.2.0/cppunit-repor
 
 The script copies each file into `test/` of a minimal project ([`capture/project.yml`](capture/project.yml)). It then runs `ceedling test:all` with the extension's bundled report mixin, [`assets/mixins/report-tests-log-factory.yml`](../../assets/mixins/report-tests-log-factory.yml). The output directory receives `stdout.txt`, `stderr.txt`, and `cppunit_tests_report.xml`. Pass a source file and its header alongside a test, and Ceedling finds them in `test/` too.
 
-The project enables `:unity` ↳ `:use_param_tests` and disables test preprocessing, so parametrized markers expand on every Ceedling version. A run under Ceedling 1.0.0 needs the latter.
+The project enables `:unity` ↳ `:use_param_tests` and disables test preprocessing, so parameterized markers expand on every Ceedling version. A run under Ceedling 1.0.0 needs the latter.
 
 Four environment variables vary the run.
 - `CAPTURE_TASK` replaces `test:all`, e.g. with `files:test`.

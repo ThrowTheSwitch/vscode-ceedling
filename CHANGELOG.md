@@ -47,7 +47,7 @@ This document is the terse, itemized record of what changed in each release. Its
 * `ceedlingExplorer.projects[].path` may name a `.yaml` project file, as a mixin may. Either extension may be in any letter case.
 * New `ceedlingExplorer.mixins` and `ceedlingExplorer.projects[].mixins` settings apply Ceedling mixins, for toolchain targets, CI overrides, or other configuration, without editing `project.yml`. See [Mixins](https://docs.throwtheswitch.org/vscode-ceedling/latest/manual/configuration/#mixins).
 * The _Testing_ view updates as you edit a test file, before you save. Adding or removing a test file, editing `project.yml` or a mixin file, or changing the Ceedling in a project’s `vendor/ceedling` rediscovers the project without a manual refresh.
-* Unity’s `TEST_MATRIX()` parametrized tests and exclusive `TEST_RANGE(<start, end, step>)` ranges now appear in the _Testing_ view as individual test cases.
+* Unity’s `TEST_MATRIX()` parameterized tests and exclusive `TEST_RANGE(<start, end, step>)` ranges now appear in the _Testing_ view as individual test cases.
 * New `ceedlingExplorer.ceedlingCommand` setting for running Ceedling through another command, e.g. `bundle exec ceedling`.
 * A one-time warning when `project.yml` or a configured mixin sets a non-default CppUnit report filename, naming the project and the filename.
 * A warning in the _Ceedling Explorer_ log for a `TEST_RANGE()` with no `[start, end, step]` or `<start, end, step>` range, or a `TEST_MATRIX()` with no `[ … ]` list. Ceedling can’t build such a test.
@@ -55,7 +55,7 @@ This document is the terse, itemized record of what changed in each release. Its
 ## 💪 Fixed
 
 * A test declared with whitespace before its parameter list, such as `void test_example (void)`, no longer stays skipped after it passes. Test discovery names each test, and each padded `TEST_CASE( … )`, exactly as Ceedling’s test runner does ([#14](https://github.com/ThrowTheSwitch/vscode-ceedling/issues/14)).
-* Test discovery now follows Ceedling’s own test runner rules. Tests inside comments no longer appear in the _Testing_ view. Floating-point `TEST_RANGE()` cases carry the names Ceedling reports. Parametrized cases appear only when `:unity` ↳ `:use_param_tests` is enabled.
+* Test discovery now follows Ceedling’s own test runner rules. Tests inside comments no longer appear in the _Testing_ view. Floating-point `TEST_RANGE()` cases carry the names Ceedling reports. Parameterized cases appear only when `:unity` ↳ `:use_param_tests` is enabled.
 * A test whose result never arrives now shows an error saying so, instead of silently ending as skipped. The error names the likely cause: the extension and Ceedling disagree about the test’s name.
 * Debugging a test now reports the file’s real results, instead of marking it passed when the debug session ends. A debug build no longer races a concurrent run for the shared test report.
 * Cancelling a run now marks its tests skipped instead of errored, and stops only that run’s Ceedling process. Cancelling no longer crashes the extension on Linux systems without `ps`, such as minimal containers.
@@ -111,7 +111,7 @@ Documentation improvements.
 
 ## 🌟 Added
 
-* Running a single test function no longer runs and reports every test in its file. Ceedling’s own `--test-case` filter is now used for a function-level run, narrowing what runs and gets reported (Ceedling still recompiles the whole file either way). A parametrized function’s cases still run together, since Unity’s test case filtering can isolate one tet function, not one paremeterized test case within it. Falls back to a full-file run, with a logged warning, on the rare case where the filter’s substring matching also catches an unrelated test.
+* Running a single test function no longer runs and reports every test in its file. Ceedling’s own `--test-case` filter is now used for a function-level run, narrowing what runs and gets reported (Ceedling still recompiles the whole file either way). A parameterized function’s cases still run together, since Unity’s test case filtering can isolate one tet function, not one paremeterized test case within it. Falls back to a full-file run, with a logged warning, on the rare case where the filter’s substring matching also catches an unrelated test.
 
 * A crashed test’s failure message now links directly to its gdb log file when one exists (Ceedling 1.1.0 and later, with `:use_backtrace:` ⇒ `:gdb`). Clicking it opens the log. See [Crashing tests](https://docs.throwtheswitch.org/vscode-ceedling/latest/manual/debugging/#crashing-tests) for background on this existing Ceedling feature and its platform tradeoffs.
 

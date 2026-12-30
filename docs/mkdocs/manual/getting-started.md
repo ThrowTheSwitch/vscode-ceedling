@@ -17,7 +17,7 @@ Install the extension from the Visual Studio Marketplace. Search the _Extensions
 
 ## Opening a project
 
-Open the folder or workspace containing your Ceedling project, then open the _Testing_ view, the flask icon in the Activity Bar. The view lists every test file, test function, and parametrized test case. Run and debug tests from it, or from the icons beside each test in the editor.
+Open the folder or workspace containing your Ceedling project, then open the _Testing_ view, the flask icon in the Activity Bar. The view lists every test file, test function, and parameterized test case. Run and debug tests from it, or from the icons beside each test in the editor.
 
 Two settings cover most projects that don’t work straight away.
 
@@ -32,7 +32,7 @@ The extension asks Ceedling itself for each project’s configuration, so it see
 
 1. `ceedling version` checks that Ceedling runs and is 1.0.0 or later. It honors a Ceedling vendored in the project’s `vendor/ceedling`, or named by `WHICH_CEEDLING`. From Ceedling 1.2.2, it runs again with the project’s own project file and mixins, which may select another installation through `:project` ↳ `:which_ceedling`. The version decides which of Ceedling’s features the extension uses, such as running a test file by its path from Ceedling 1.2.0.
 2. [`ceedling dumpconfig`][dumpconfig-docs] resolves the project’s configuration, with its mixins and plugin defaults applied.
-3. `ceedling files:test` lists the project’s test files. The extension then reads each one to find its test functions and parametrized cases.
+3. `ceedling files:test` lists the project’s test files. The extension then reads each one to find its test functions and parameterized cases.
 
 The extension applies a mixin of its own to every command that reads or runs the project. It enables the `report_tests_log_factory` plugin’s `cppunit` report, which is where the extension reads test results. No plugin setup is needed in `project.yml`. [Configuration][mixins] explains how it combines with your own mixins.
 

@@ -2,6 +2,8 @@
 
 This guide adds code coverage, so _Run with Coverage_ shows which lines and branches your tests execute. It takes a coverage tool and a small mixin that enables one of Ceedling’s coverage plugins, Gcov or Bullseye. At the end, the _Test Coverage_ panel lists each source file’s coverage, and the editor marks each line’s hits.
 
+![The Test Coverage panel beside a source file with inline coverage](../assets/images/coverage.png)
+
 ## What you need
 
 - A project the _Testing_ view already lists. See [Start Testing in Your Project][first-run].

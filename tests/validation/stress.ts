@@ -1,11 +1,11 @@
 // Concurrency stress. Random runs, debug builds, discoveries, reparses, cleans, and clobbers
 // overlap across four projects for a fixed time, a fifth of them cancelled at a random moment.
-// Every completed run must report each of its tests exactly once, with the outcome tests/manual
-// expects. Every discovery must list exactly the test files tests/manual holds, in every project.
-// Nothing may be left running or on disk afterward.
+// The projects are three copies of tests/manual/single-root. The third holds two project files, so
+// two projects share one directory. --shared-build-root also gives all four one build root.
 //
-// The projects are three copies of tests/manual. The third holds two project files, so two
-// projects share one directory. --shared-build-root also gives all four one build root.
+// Every completed run must report each of its tests exactly once, with the outcome the copied
+// project expects. Every discovery must list exactly the test files it holds, in every project.
+// Nothing may be left running or on disk afterward.
 //
 // usage: node stress.js [seconds=60] [maxInFlight=6] [seed=1] [--shared-build-root]
 import * as fs from 'fs';
@@ -15,7 +15,7 @@ import { extractTestFunctionName } from '../../src/ceedlingOutputParsing';
 import { leafIds, type CeedlingFileNode, type RunReporter } from '../../src/testModel';
 import { ceedlingVersion, churn, type Checks, leftovers, logSummary, main, makeEngine, parseArgs, seeded, stage, token, WS } from './harness';
 
-// The outcome of every test in tests/manual, by function name.
+// The outcome of every test in tests/manual/single-root, by function name.
 const EXPECTED: Record<string, string> = {
     test_add_should_ReturnSum: 'passed',
     test_add_should_HandleSpaceBeforeParen: 'passed',
@@ -24,16 +24,22 @@ const EXPECTED: Record<string, string> = {
     test_should_crash: 'failed',
     test_add_ParameterizedCases: 'passed',
     test_add_MatrixCases: 'passed',
+    test_BlinkTaskShouldStartWithLedOff: 'passed',
+    test_BlinkTaskShouldToggleLed: 'passed',
+    test_BrightnessShouldScaleToDutyCycle: 'passed',
+    test_BrightnessShouldLimitToFull: 'passed',
+    test_BrightnessShouldHalveInNightMode: 'passed',
+    test_UartShouldComputeDivisor: 'passed',
 };
 const expectedOf = (id: string) => EXPECTED[extractTestFunctionName(id)];
 
 // Ceedling before 1.1.0 expands its source file list lazily, and its build threads can expand it
-// partway, so a test now and then links without the project's own source: tests/manual's `add` is
-// undefined (Ceedling PR #1126 fixed it in 1.1.0). The engine then errors every test of the build,
-// file and function nodes included, as it should for a failed build. Those results alone are
-// forgiven, and the run counted. Any other problem in the run still fails.
+// partway, so a test now and then links without the project's own source: a function the project's
+// src/ defines is undefined (Ceedling PR #1126 fixed it in 1.1.0). The engine then errors every
+// test of the build, file and function nodes included, as it should for a failed build. Those
+// results alone are forgiven, and the run counted. Any other problem in the run still fails.
 const linkRaced = (message: string | undefined) =>
-    /Test Linker/.test(message ?? '') && /undefined reference to [`']add'/.test(message ?? '') && semver.lt(ceedlingVersion(), '1.1.0');
+    /Test Linker/.test(message ?? '') && /undefined reference to [`'](?:add|(?:BlinkTask|Brightness|Uart)_\w+)'/.test(message ?? '') && semver.lt(ceedlingVersion(), '1.1.0');
 let toleratedRuns = 0;
 
 // Checks one run's reporting. Only `reportable` tests may report, by default the run's own, each
@@ -72,7 +78,7 @@ function checkedReporter(checks: Checks, label: string, leaves: readonly string[
 main('stress', async (checks) => {
     const { numbers: [seconds, maxInFlight, seed], flags } = parseArgs([60, 6, 1], ['--shared-build-root']);
     const sharedBuildRoot = flags.has('--shared-build-root');
-    for (const project of ['a', 'b', 'c']) stage('tests/manual', project);
+    for (const project of ['a', 'b', 'c']) stage('tests/manual/single-root', project);
     fs.writeFileSync(path.join(WS, 'c/ci.yml'), ':project:\n  :use_test_preprocessor: :none\n');
     fs.writeFileSync(path.join(WS, 'c/other.yml'), ':unity:\n  :use_param_tests: true\n');
     fs.writeFileSync(path.join(WS, 'shared-build.yml'), `:project:\n  :build_root: ${WS}/shared-build\n`);
@@ -83,8 +89,9 @@ main('stress', async (checks) => {
 
     let tree = await engine.discover();
     console.log(`projects: ${tree.map((p) => `${p.projectKey} (${p.files.length} files)`).join(', ')}${sharedBuildRoot ? ', one build root' : ''}`);
-    // Every project is a copy of tests/manual, so each lists the same test files.
-    const manualTests = fs.readdirSync(path.join(WS, 'a/test')).filter((f) => f.startsWith('test_') && f.endsWith('.c')).map((f) => `test/${f}`).sort();
+    // Every project is a copy of tests/manual/single-root, so each lists the same test files.
+    const manualTests = fs.readdirSync(path.join(WS, 'a/test'), { recursive: true, encoding: 'utf8' })
+        .filter((f) => /^test_.*\.c$/.test(path.basename(f))).map((f) => `test/${f}`).sort();
     const checkListing = (label: string) => {
         checks.expect(tree.length === 4, `${label} found ${tree.length} projects`);
         for (const p of tree) {

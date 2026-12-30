@@ -2,7 +2,7 @@
 
 Problem matching reports compiler and linker problems in the editor and the _Problems_ panel. It scans Ceedling’s output for known error, warning, and info lines, much as the `problemMatcher` of VS Code’s _Tasks_ does. This page covers the setting’s two fields and every property of a custom pattern. The [compiler problems guide][problems-guide] has patterns for common compilers and linkers.
 
-![Problems reported in the editor and the Problems panel](../assets/images/problems.png){ width="540" }
+![Problems reported in the editor and the Problems panel](../assets/images/compilerErrorProblems.png){ width="540" }
 
 ## Turning it on
 
