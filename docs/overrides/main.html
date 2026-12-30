@@ -1,14 +1,29 @@
 {% extends "base.html" %}
 
 {#
-  The outdated-version banner. Material's base.html leaves its `outdated` block empty until a
-  template like this one fills it. Material then shows the banner on every version except the one
-  that mike's `latest` alias names.
+  The site's banners. Material's base.html leaves both blocks empty until a template like this one
+  fills them, and draws a banner for any output at all, even whitespace. The `{%- -%}` markers trim
+  that whitespace, so a block whose condition is false draws nothing.
+
+  outdated: Material shows it on every version except the one that mike's `latest` alias names.
+  announce: always shown when it has content. mkdocs.prerelease.yml sets `extra.prerelease`, which
+            fills this block and empties the other.
 #}
 
 {% block outdated %}
-  You are not viewing the latest version.
-  <a href="{{ '../' ~ base_url }}">
-    <strong>Click here to go to latest.</strong>
-  </a>
+  {%- if not config.extra.prerelease -%}
+    You are not viewing the latest version.
+    <a href="{{ '../' ~ base_url }}">
+      <strong>Click here to go to latest.</strong>
+    </a>
+  {%- endif -%}
+{% endblock %}
+
+{% block announce %}
+  {%- if config.extra.prerelease -%}
+    This is prerelease documentation for an upcoming release.
+    <a href="{{ '../' ~ base_url }}">
+      <strong>Click here to go to the latest release’s.</strong>
+    </a>
+  {%- endif -%}
 {% endblock %}

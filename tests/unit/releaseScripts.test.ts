@@ -207,6 +207,75 @@ suite('release scripts', function () {
         });
     });
 
+    suite('docs_deployment.sh', () => {
+        function decide(tag: string, ...tags: string[]): Record<string, string> {
+            const result = runWith({ TAGS: tags.join('\n') }, 'docs_deployment.sh', tag);
+            assert.strictEqual(result.status, 0, result.stderr);
+            return Object.fromEntries(result.stdout.trim().split('\n').map(line => {
+                const equals = line.indexOf('=');
+                return [line.slice(0, equals), line.slice(equals + 1)];
+            }));
+        }
+
+        function assertDecision(decision: Record<string, string>, deploy: string, recipe: string, version: string): void {
+            assert.deepStrictEqual([decision.deploy, decision.recipe, decision.version], [deploy, recipe, version]);
+            assert.ok(decision.reason);
+        }
+
+        test('a release of the newest minor takes latest', () => {
+            assertDecision(decide('v2.2.0', 'v2.1.0', 'v2.2.0'), 'true', 'docs-deploy-latest', '2.2.0');
+        });
+
+        test('a patch release publishes its minor release\'s x.y.0', () => {
+            assertDecision(decide('v2.1.3', 'v2.1.0', 'v2.1.3'), 'true', 'docs-deploy-latest', '2.1.0');
+        });
+
+        test('a patch to an older minor leaves latest alone, comparing versions as numbers', () => {
+            assertDecision(decide('v2.9.4', 'v2.9.0', 'v2.10.0'), 'true', 'docs-deploy', '2.9.0');
+            assertDecision(decide('v2.9.4', 'v2.9.0', 'v3.0.0'), 'true', 'docs-deploy', '2.9.0');
+            assertDecision(decide('v3.0.0', 'v2.9.0', 'v3.0.0'), 'true', 'docs-deploy-latest', '3.0.0');
+        });
+
+        test('a newer minor\'s prerelease doesn\'t keep a release from latest', () => {
+            assertDecision(decide('v2.1.1', 'v2.1.0', 'v2.2.0-pre.1'), 'true', 'docs-deploy-latest', '2.1.0');
+        });
+
+        test('an unreleased minor\'s prereleases publish with the prerelease banner', () => {
+            for (const tag of ['v2.2.0-pre.1', 'v2.2.0-beta.2', 'v2.2.0-alpha.10']) {
+                assertDecision(decide(tag, 'v2.1.0', tag), 'true', 'docs-deploy-prerelease', '2.2.0');
+            }
+        });
+
+        test('a prerelease of a released minor publishes nothing', () => {
+            assertDecision(decide('v2.1.1-pre.1', 'v2.1.0'), 'false', '', '2.1.0');
+            assertDecision(decide('v2.1.0-pre.3', 'v2.1.0'), 'false', '', '2.1.0');
+        });
+
+        test('a patch prerelease publishes nothing, even before its minor is released', () => {
+            assertDecision(decide('v2.2.1-pre.1', 'v2.1.0'), 'false', '', '2.2.0');
+        });
+
+        test('the first release needs no earlier tag', () => {
+            assertDecision(decide('v1.0.0'), 'true', 'docs-deploy-latest', '1.0.0');
+        });
+
+        test('refuses a tag that is neither a release nor a prerelease', () => {
+            for (const tag of ['v2.1', '2.1.0', 'v2.1.0-rc.1', 'v2.1.0-pre', 'docs-2.1.0']) {
+                const result = runWith({ TAGS: '' }, 'docs_deployment.sh', tag);
+                assert.strictEqual(result.status, 1, tag);
+                assert.match(result.stderr, /neither a release tag/);
+            }
+        });
+
+        // The workflow runs `just <recipe>`, so a renamed recipe would fail only at a release.
+        test('names only recipes the Justfile has', () => {
+            const justfile = fs.readFileSync(path.resolve(scripts, '..', '..', 'Justfile'), 'utf8');
+            for (const recipe of ['docs-deploy', 'docs-deploy-latest', 'docs-deploy-prerelease']) {
+                assert.match(justfile, new RegExp(`^${recipe} VERSION:`, 'm'));
+            }
+        });
+    });
+
     suite('rehearse_marketplace_exchange.sh', () => {
         const OIDC = 'OIDC-SECRET-TOKEN';
         const CREDENTIAL = 'MARKETPLACE-SECRET-CREDENTIAL';
