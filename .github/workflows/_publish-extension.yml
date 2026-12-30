@@ -3,7 +3,8 @@
 #
 # Builds the extension from the calling workflow's tag, publishes a GitHub release or prerelease
 # with the .vsix attached, and then, for a release only, publishes that same .vsix to the VS Code
-# Marketplace. The structure follows Ceedling's _publish-gem.yml.
+# Marketplace. It also deploys the documentation site. The structure follows Ceedling's
+# _publish-gem.yml.
 #
 # Version stamping:
 #   package.json holds the next release's version with a -dev suffix, e.g. 2.1.0-dev. This job
@@ -41,6 +42,11 @@
 #
 #   The job that holds the credential runs no dependency's install scripts. A compromised
 #   package could otherwise use the job's OIDC token to publish a version of its own.
+#
+# Documentation:
+#   _deploy-docs.yml publishes it, called from here in one of two places. A release's waits for the
+#   Marketplace, so the site never describes a release users can't install. A prerelease's follows
+#   the GitHub prerelease, without waiting for the rehearsal's approval.
 
 name: Build and Publish the Extension
 
@@ -191,16 +197,33 @@ jobs:
       run: npx vsce publish --oidc --skip-duplicate --packagePath "vscode-ceedling-${VERSION}.vsix"
 
     # vsce can report success for an upload the Marketplace never kept (microsoft/vscode-vsce#1354),
-    # so the release is confirmed against the public listing, which can lag a few minutes.
+    # so the release is confirmed against the public listing, which has taken
+    # over 7 minutes to show one.
     - name: Confirm the Marketplace lists the release
       if: ${{ !inputs.prerelease }}
       run: |
-        for _ in $(seq 1 20); do
+        for _ in $(seq 1 40); do
           if npx vsce show throw-the-switch.vscode-ceedling --json | jq -e --arg v "$VERSION" 'any(.versions[]; .version == $v)' >/dev/null; then
             echo "The Marketplace lists ${VERSION}."
             exit 0
           fi
           sleep 30
         done
-        echo "error: the Marketplace doesn't list ${VERSION} 10 minutes after publishing." >&2
+        echo "error: the Marketplace doesn't list ${VERSION} 20 minutes after publishing." >&2
         exit 1
+
+  deploy-prerelease-docs:
+    name: Deploy the Prerelease Documentation
+    if: ${{ inputs.prerelease }}
+    needs: build-and-release
+    permissions:
+      contents: write
+    uses: ./.github/workflows/_deploy-docs.yml
+
+  deploy-release-docs:
+    name: Deploy the Release Documentation
+    if: ${{ !inputs.prerelease }}
+    needs: publish-marketplace
+    permissions:
+      contents: write
+    uses: ./.github/workflows/_deploy-docs.yml

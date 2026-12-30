@@ -107,7 +107,8 @@ clean: image
     just _run "npm run clean"
 
 # The documentation site's recipes run on the host, in the .docsenv/ Python venv, not the sidecar.
-# Deploys push the gh-pages branch with your own Git credentials (see docs/Development.md). The
+# Deploys push the gh-pages branch with your own Git credentials (see docs/Development.md), and a
+# release tag's workflow runs the same recipes with its own. The
 # site keeps one version per minor release, x.y.0, which each of its patch releases redeploys.
 
 # Run CMD in .docsenv/, which `just docs-install` creates, never in another venv or the sidecar
@@ -153,6 +154,10 @@ docs-install:
 docs-build:
     just _docs "mkdocs build --strict"
 
+# Build the documentation site as a prerelease publishes it, with the prerelease banner
+docs-build-prerelease:
+    just _docs "mkdocs build --strict --config-file mkdocs.prerelease.yml"
+
 # Serve the documentation site at http://127.0.0.1:8000, rebuilding as pages change
 docs-serve:
     just _docs "mkdocs serve"
@@ -161,6 +166,11 @@ docs-serve:
 docs-preview:
     git fetch -q origin
     just _docs "mike serve"
+
+# Deploy an unreleased minor release's documentation to GitHub Pages as its x.y.0, with the prerelease banner and without moving 'latest'
+docs-deploy-prerelease VERSION: (_docs-deployable VERSION) docs-build-prerelease
+    @echo "Deploying {{VERSION}}'s prerelease documentation as {{replace_regex(VERSION, '[0-9]+$', '0')}}"
+    just _docs "mike deploy --push --config-file mkdocs.prerelease.yml {{replace_regex(VERSION, '[0-9]+$', '0')}}"
 
 # Deploy a release's documentation to GitHub Pages as its minor release's x.y.0, without moving 'latest', e.g. to revise an older minor release
 docs-deploy VERSION: (_docs-deployable VERSION) docs-build

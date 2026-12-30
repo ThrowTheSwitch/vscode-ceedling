@@ -72,7 +72,8 @@ jobs:
         name: coverage-report
         path: coverage/
 
-  # The documentation site, built as `just docs-build` builds it. Deploys stay manual.
+  # The documentation site, built as `just docs-build` builds it. Only a release or
+  # prerelease tag deploys it, through _deploy-docs.yml.
   docs:
     runs-on: ubuntu-latest
     steps:
@@ -88,3 +89,6 @@ jobs:
     # --strict fails the build on any warning, such as a broken link or a missing image.
     - name: Build the documentation site
       run: .docsenv/bin/mkdocs build --strict
+
+    - name: Build it with the prerelease banner
+      run: .docsenv/bin/mkdocs build --strict --config-file mkdocs.prerelease.yml
