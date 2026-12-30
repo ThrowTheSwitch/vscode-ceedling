@@ -1,0 +1,21 @@
+# Deliberately has no :name, so its folder's entry shows the workspace folder name, firmware/.
+---
+:project:
+  :use_mocks: FALSE
+  :build_root: build
+  :test_file_prefix: test_
+  :default_tasks:
+    - test:all
+
+:plugins:
+  :enabled:
+    - report_tests_pretty_stdout
+
+:paths:
+  :test:
+    - "+:test/**"
+  :source:
+    - "src/**"
+  :include:
+    - "src/**"
+...
