@@ -709,7 +709,7 @@
   <span class="md-ellipsis">
     
   
-    Write Parametrized Tests
+    Write Parameterized Tests
   
 
     
@@ -981,10 +981,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#parametrized-test-cases" class="md-nav__link">
+  <a href="#parameterized-test-cases" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Parametrized test cases
+        Parameterized test cases
       
     </span>
   </a>
@@ -1463,10 +1463,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#parametrized-test-cases" class="md-nav__link">
+  <a href="#parameterized-test-cases" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Parametrized test cases
+        Parameterized test cases
       
     </span>
   </a>
@@ -1599,8 +1599,10 @@
 <h1 id="running-tests">Running Tests</h1>
 <p>Tests run from VS Code’s <em>Testing</em> view or from the editor, and their results appear in both. This page covers what each kind of run does in Ceedling, how results are shown, how projects and tests are labeled, how tests are grouped into folders, and the cleanup commands. Debugging has a page of its own, <a href="../debugging/">Debugging</a>.</p>
 <h2 id="where-to-run-tests">Where to run tests</h2>
-<p>Every test in the <em>Testing</em> view has run and debug buttons, and so does every test file. The editor’s gutter shows the same buttons beside each test function and parametrized case.</p>
-<p><img alt="Running tests from the gutter" src="../../assets/images/run.png" width="276" /></p>
+<p>Every test in the <em>Testing</em> view has run and debug buttons, and so does every test file. They appear when you point at its row.</p>
+<p><img alt="A test's run and debug buttons in the Testing view" src="../../assets/images/testRunDebugButtons.png" width="276" /></p>
+<p>The editor’s gutter has an icon beside each test function and parameterized case. Choose it to run the test. Right-click it for the other choices, which include debugging and, while a project enables a coverage plugin, running with coverage.</p>
+<p><img alt="The menu of a test's icon in the editor's gutter" src="../../assets/images/gutterMenu.png" width="450" /></p>
 <p>The view groups tests by where they come from. Each workspace folder holding a Ceedling project adds an entry. A folder holding one project lists that project’s test files directly beneath its entry. A folder holding several lists each project beneath its entry, with the project’s test files beneath that. <a href="#project-labels">Project labels</a> explains how entries and projects are labeled.</p>
 <h2 id="project-labels">Project labels</h2>
 <p>The <em>Testing</em> view labels each workspace folder’s entry, and each project beneath it, mostly from one of three names. Each comes from a different place, so this manual keeps them apart with these terms.</p>
@@ -1620,21 +1622,30 @@
 <li>When the folder holds exactly one project, and that project has a <code>name</code> setting or a Ceedling project name, the entry shows the project’s label.</li>
 <li>Otherwise, the entry shows the workspace folder name followed by <code>/</code>, e.g. <code>firmware/</code>. The trailing <code>/</code> marks a label that names a directory.</li>
 </ul>
+<p>VS Code shows these entries only when the <em>Testing</em> view holds more than one. With a single workspace folder, the view usually lists the folder’s projects or test files directly, without an entry above them.</p>
 <p>A project gets its own node beneath the folder’s entry only when the folder holds several projects. A folder’s only project needs none, since the entry stands for it.</p>
 <p>For example, a workspace folder named <code>firmware</code> holding one <code>project.yml</code> with <code>:project</code> ↳ <code>:name</code> set to <code>Q-36</code> shows an entry labeled <code>Q-36</code>. Without that <code>:name</code>, the entry is <code>firmware/</code>.</p>
+<p>This multi-root workspace shows each kind of label.</p>
+<ul>
+<li><code>firmware/</code> holds one project with neither name, so its entry shows the workspace folder name.</li>
+<li><code>Q-36</code> is the Ceedling project name of the one project in its folder.</li>
+<li><code>monorepo/</code> holds three projects, so its entry shows the workspace folder name, and each project has a node beneath it. <em>Application</em> and <em>Bootloader</em> come from their <code>name</code> settings, and <em>Codec</em> from its Ceedling project name.</li>
+</ul>
+<p><img alt="Workspace folder entries and project labels in the Testing view" src="../../assets/images/projectLabels.png" width="390" /></p>
 <h2 id="how-a-run-calls-ceedling">How a run calls Ceedling</h2>
 <p>Each run calls one of Ceedling’s <code>test:</code> tasks, with the arguments <a href="../configuration/#ceedlingexplorertestcommandargs"><code>ceedlingExplorer.testCommandArgs</code></a> gives. A run of a test file runs that file’s task, and a run of a whole project runs <code>test:all</code>. Coverage runs use their plugin’s tasks instead, <code>gcov:</code> or <code>bullseye:</code>, as <a href="../code-coverage/#how-coverage-runs-work">Code Coverage</a> explains.</p>
 <p>A run covering several projects runs them one after another. Separate runs of projects in different directories may overlap. Commands within one project directory, or in projects sharing a build directory, never overlap, since Ceedling’s builds there would collide.</p>
 <h2 id="a-single-test">A single test</h2>
 <p>Running a single test function runs only that function, through Ceedling’s <code>--test-case</code> filter. Ceedling still compiles the function’s whole test file.</p>
 <p>Ceedling’s filter matches by substring, so a filter for <code>test_Add</code> also matches <code>test_AddOverflow</code>. When the filter matches another test in the file, the extension runs the whole file instead, and reports every test in it. The extension’s log says when that happens.</p>
-<h2 id="parametrized-test-cases">Parametrized test cases</h2>
-<p>Each case of a parametrized test appears beneath its function in the <em>Testing</em> view, as Ceedling runs it. Unity’s <code>TEST_CASE()</code>, <code>TEST_RANGE()</code>, and <code>TEST_MATRIX()</code> all produce cases.</p>
-<p>Parametrized tests need one project setting. Unity’s markers take effect only with <code>:unity</code> ↳ <code>:use_param_tests</code> set to <code>true</code>. The <em>Testing</em> view lists each case separately only then.</p>
+<h2 id="parameterized-test-cases">Parameterized test cases</h2>
+<p>Each case of a parameterized test appears beneath its function in the <em>Testing</em> view, as Ceedling runs it. Unity’s <code>TEST_CASE()</code>, <code>TEST_RANGE()</code>, and <code>TEST_MATRIX()</code> all produce cases.</p>
+<p>Parameterized tests need one project setting. Unity’s markers take effect only with <code>:unity</code> ↳ <code>:use_param_tests</code> set to <code>true</code>. The <em>Testing</em> view lists each case separately only then.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nt">:unity</span><span class="p">:</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="nt">:use_param_tests</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
 </code></pre></div>
-<p>Ceedling 1.0.0 also needs test-file preprocessing off, since its preprocessing loses the markers. Set <code>:project</code> ↳ <code>:use_test_preprocessor</code> to <code>:none</code>, its default, or to <code>:mocks</code>. Ceedling 1.1.0 and later handle parametrized tests either way.</p>
+<p>Ceedling 1.0.0 also needs test-file preprocessing off, since its preprocessing loses the markers. Set <code>:project</code> ↳ <code>:use_test_preprocessor</code> to <code>:none</code>, its default, or to <code>:mocks</code>. Ceedling 1.1.0 and later handle parameterized tests either way.</p>
+<p>From Ceedling 1.2.4, a case’s arguments may hold braces, as a compound literal does, e.g. <code>TEST_CASE((Point){1, 2}, 3)</code>. The type must come from a header the test file includes, since the generated test runner uses it too. Before 1.2.4, such a test file doesn’t build.</p>
 <p>Running one case runs all the cases of its function, since Ceedling selects tests by function. Every case reports its own result.</p>
 <h2 id="results">Results</h2>
 <p>A run reports each test’s outcome in the <em>Testing</em> view once Ceedling finishes the command that ran it. A failed test shows its message at its failing line, in the <em>Testing</em> view and inline in the editor.</p>
@@ -1674,13 +1685,15 @@
 </table>
 <p>The prefixes come from the project’s own configuration, <code>:test_runner</code> ↳ <code>:test_prefix</code> and <code>:project</code> ↳ <code>:test_file_prefix</code>.</p>
 <h2 id="test-folders">Test folders</h2>
-<p><a href="../configuration/#ceedlingexplorertestfilehierarchy"><code>ceedlingExplorer.testFileHierarchy</code></a> nests each test file under one node per folder of its path, which keeps a project with many test folders readable. It is off by default, so the <em>Testing</em> view lists a project’s test files side by side.</p>
+<p><a href="../configuration/#ceedlingexplorertestfilehierarchy"><code>ceedlingExplorer.testFileHierarchy</code></a> nests each test file under one node per folder of its path, which keeps a project with many test folders readable. It is off by default, so the <em>Testing</em> view displays a project’s test files in a “flat” listing side by side.</p>
 <p>With it on, <code>test/LEDs/test_BlinkTask.c</code> shows as <code>test/</code> › <code>LEDs/</code> › <code>BlinkTask</code>. A folder’s label ends in <code>/</code>. A nested file’s label drops its path, since its folders show it. A <code>:paths</code> ↳ <code>:test</code> entry may name test files outside the project. Those stay beside the top-level folders, labeled as without the setting.</p>
+<p>Here <code>test/</code> holds two folders, <code>LEDs/</code> and <code>drivers/</code>, beside the top level test files in the parent directory.</p>
+<p><img alt="Test files nested by folder in the Testing view" src="../../assets/images/testFolders.png" width="390" /></p>
 <p>Running a folder runs each test file beneath it, one file at a time, in the order Ceedling lists them. Debugging a folder debugs only the first test file Ceedling lists, with a notification saying so.</p>
 <h2 id="clean-and-clobber">Clean and Clobber</h2>
 <p>The <em>Testing</em> view’s toolbar has Clean and Clobber buttons. They run <code>ceedling clean</code> and <code>ceedling clobber</code> in every Ceedling project in the workspace. Each project’s command waits for any Ceedling build under way in that project to finish. <a href="../configuration/#commands">Configuration</a> lists their command IDs, for keyboard shortcuts.</p>
 <h2 id="after-changing-ceedling-releases">After changing Ceedling releases</h2>
-<p>Clobber each project with the toolbar button after any upgrade or downgrade of its Ceedling, as for any Ceedling project. Another release’s build output stays until a clobber, and a later build or report can read it. When the new release’s first build warns that it found an earlier build layout, the extension also offers to clobber the project. Accepting it clobbers once the runs under way finish. <a href="../../howto/upgrade-ceedling/">Upgrade Ceedling</a> covers the whole change.</p>
+<p>Clobber each project with the toolbar button after any upgrade or downgrade of its Ceedling, as for any Ceedling project. Another release’s build output stays until a clobber, and a later build or report can read it. When the new release’s first build warns that an earlier release built the project, the extension also offers to clobber it. Accepting it clobbers once the runs under way finish. <a href="../../howto/upgrade-ceedling/">Upgrade Ceedling</a> covers the whole change.</p>
 <p><br/><br/></p>
 
 

@@ -827,7 +827,7 @@
   <span class="md-ellipsis">
     
   
-    Write Parametrized Tests
+    Write Parameterized Tests
   
 
     
@@ -1518,7 +1518,10 @@
 <li><strong>Install the debugger extension</strong>, from VS Code’s <em>Extensions</em> view.</li>
 <li><strong>Add a launch configuration.</strong> Open <code>.vscode/launch.json</code> in the workspace folder, creating it if needed, and add the configuration for your platform below. Name it <code>ceedling</code>, which the extension looks for by default.</li>
 <li><strong>Set a breakpoint</strong> in a test function.</li>
-<li><strong>Debug the test.</strong> Choose the debug button beside the test, in the <em>Testing</em> view or the editor’s gutter. The extension builds and runs the test file, then starts the debugger at your breakpoint.</li>
+<li>
+<p><strong>Debug the test.</strong> Choose the debug button beside the test in the <em>Testing</em> view, the second of the two below. Or right-click the test’s icon in the editor’s gutter, and choose to debug it. The extension builds and runs the test file, then starts the debugger at your breakpoint.</p>
+<p><img alt="A test's run and debug buttons in the Testing view" src="../../assets/images/testRunDebugButtons.png" width="276" /></p>
+</li>
 </ol>
 <h2 id="a-configuration-for-each-platform">A configuration for each platform</h2>
 <p>Each configuration names the test executable with the token <code>${command:ceedlingExplorer.debugTestExecutable}</code>. The extension replaces it with the executable’s path, relative to the <code>test/out/</code> directory under the project’s build root. The examples assume the build root is <code>build</code>, as <code>ceedling new</code> sets it.</p>

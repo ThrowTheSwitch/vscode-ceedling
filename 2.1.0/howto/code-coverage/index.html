@@ -855,7 +855,7 @@
   <span class="md-ellipsis">
     
   
-    Write Parametrized Tests
+    Write Parameterized Tests
   
 
     
@@ -1563,6 +1563,7 @@
 
 <h1 id="measure-code-coverage">Measure Code Coverage</h1>
 <p>This guide adds code coverage, so <em>Run with Coverage</em> shows which lines and branches your tests execute. It takes a coverage tool and a small mixin that enables one of Ceedling’s coverage plugins, Gcov or Bullseye. At the end, the <em>Test Coverage</em> panel lists each source file’s coverage, and the editor marks each line’s hits.</p>
+<p><img alt="The Test Coverage panel beside a source file with inline coverage" src="../../assets/images/coverage.png" /></p>
 <h2 id="what-you-need">What you need</h2>
 <ul>
 <li>A project the <em>Testing</em> view already lists. See <a href="../first-run/">Start Testing in Your Project</a>.</li>
@@ -1640,7 +1641,7 @@
 <h2 id="variations">Variations</h2>
 <p>Each variation below changes one thing about the basic setup.</p>
 <h3 id="sources-above-the-project">Sources above the project</h3>
-<p>gcovr reports only sources beneath its report root, which is the project’s directory by default. A project whose sources sit above it, e.g. in a sibling <code>../src</code>, needs a wider root. ReportGenerator includes every source directory in <code>:paths:</code> already, and Bullseye every source its builds compile.</p>
+<p>gcovr reports only sources beneath its report root. From Ceedling 1.2.4, the default root holds the project and all its sources, so this needs no setting. Before 1.2.4, the default is the project’s directory. A project whose sources sit above it, e.g. in a sibling <code>../src</code>, then needs a wider root. Without one, gcovr leaves those sources out, or, from gcovr 8.9, stops the build. ReportGenerator includes every source directory in <code>:paths:</code> already, and Bullseye every source its builds compile.</p>
 <!-- example: mixin coverage-report-root -->
 
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nt">:gcov</span><span class="p">:</span>

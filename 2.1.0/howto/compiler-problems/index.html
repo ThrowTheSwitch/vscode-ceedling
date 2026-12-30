@@ -816,7 +816,7 @@
   <span class="md-ellipsis">
     
   
-    Write Parametrized Tests
+    Write Parameterized Tests
   
 
     
@@ -1500,6 +1500,8 @@
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="p">}</span>
 </code></pre></div>
 <p>The next failed build’s errors and warnings then appear at their lines. Each build replaces the problems the last build of the same file or project reported, so a fixed error clears with the next build.</p>
+<p>Here a missing semicolon shows at its line in the editor, and in the <em>Problems</em> panel.</p>
+<p><img alt="A compiler error at its line in the editor and in the Problems panel" src="../../assets/images/compilerErrorProblems.png" width="540" /></p>
 <p>Ceedling shows a compiler’s output only when the compiler fails. A file that compiles with warnings and no errors therefore shows no problems, at Ceedling’s default verbosity. The macOS linker’s <code>Undefined symbols</code> errors don’t match the preset either, since they name no file and line.</p>
 <h2 id="add-gccs-notes">Add GCC’s notes</h2>
 <p>The preset leaves out GCC’s <code>note:</code> lines, which explain an error, e.g. the macro it came from. A custom pattern can report them at info severity.</p>

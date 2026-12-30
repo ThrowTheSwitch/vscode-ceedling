@@ -816,7 +816,7 @@
   <span class="md-ellipsis">
     
   
-    Write Parametrized Tests
+    Write Parameterized Tests
   
 
     
@@ -1487,7 +1487,7 @@
 <p>This guide moves a project to another Ceedling release, newer or older, and brings the extension along. The extension follows each Ceedling version’s features by itself, so the change takes a refresh and one clobber. At the end, the <em>Testing</em> view runs the new Ceedling, with no build output left from the old one.</p>
 <h2 id="what-you-need">What you need</h2>
 <ul>
-<li>The Ceedling release to move to, 1.0.0 or later. Ceedling 1.0.0 through 1.2.3 are supported.</li>
+<li>The Ceedling release to move to, 1.0.0 or later. Ceedling 1.0.0 through 1.2.4 are supported.</li>
 </ul>
 <h2 id="steps">Steps</h2>
 <ol>
@@ -1498,7 +1498,7 @@
 </ol>
 <h2 id="clobber-after-every-change-of-release">Clobber after every change of release</h2>
 <p>Clobber a project after any upgrade or downgrade of its Ceedling. This is standard practice for every Ceedling project, with or without this extension. Releases may build differently or in different places, and another release’s build output stays until a clobber removes it. A later build or report can then read that output, e.g. gcov’s coverage reports, which read every counter on disk.</p>
-<p>When the new release’s first build warns that it found an earlier build layout, the extension also offers to clobber the project. Choosing <em>Clobber</em> waits for the runs under way to finish. Not every change of release warns, so clobber whether or not the offer appears.</p>
+<p>When the new release’s first build warns that an earlier release built the project, the extension also offers to clobber it. Choosing <em>Clobber</em> waits for the runs under way to finish. Not every change of release warns, so clobber whether or not the offer appears.</p>
 <h2 id="launch-configurations">Launch configurations</h2>
 <p>Launch configurations need no change. The debug token’s path follows each Ceedling version’s own build layout, under the same <code>build/test/out/</code> directory. See <a href="../../manual/debugging/#the-launch-configuration">Debugging</a>.</p>
 <h2 id="when-something-breaks">When something breaks</h2>

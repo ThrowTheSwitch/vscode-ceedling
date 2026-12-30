@@ -709,7 +709,7 @@
   <span class="md-ellipsis">
     
   
-    Write Parametrized Tests
+    Write Parameterized Tests
   
 
     
@@ -1412,6 +1412,8 @@
 </div>
 <h2 id="what-a-coverage-run-shows">What a coverage run shows</h2>
 <p>A coverage run shows each source file’s line, branch, and function coverage. The <em>Test Coverage</em> panel lists every file the report covers. In the editor, inline coverage marks each line’s hits and each branch’s outcome. Test results appear in the <em>Testing</em> view exactly as for a plain run.</p>
+<p>In this example, the tests leave gaps in one source file. Its percentage in the <em>Test Coverage</em> panel falls short of 100%. In the editor, inline coverage marks the lines that ran, the lines that never ran, and a branch taken only one way.</p>
+<p><img alt="The Test Coverage panel beside a source file with inline coverage" src="../../assets/images/coverage.png" /></p>
 <p>The <em>Testing</em> view offers <em>Run with Coverage</em>, beside <em>Run</em> and <em>Debug</em>, while a project enables a coverage plugin. A folder whose projects enable both plugins offers a profile for each, <em>Coverage (gcov)</em> and <em>Coverage (Bullseye)</em>. A coverage run rebuilds the tests with coverage instrumentation, which is slower. Plain runs don’t pay that cost, since only coverage runs use the plugins.</p>
 <h2 id="choosing-a-plugin">Choosing a plugin</h2>
 <p>The plugins differ in cost and in what they measure. Both report through the same views.</p>

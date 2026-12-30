@@ -709,7 +709,7 @@
   <span class="md-ellipsis">
     
   
-    Write Parametrized Tests
+    Write Parameterized Tests
   
 
     
@@ -1232,6 +1232,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="No tests appear">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#ceedling-runs-in-a-terminal-but-not-in-the-extension" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ceedling runs in a terminal but not in the extension
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1408,6 +1425,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="No tests appear">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#ceedling-runs-in-a-terminal-but-not-in-the-extension" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ceedling runs in a terminal but not in the extension
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1512,7 +1546,7 @@
 <h2 id="no-tests-appear">No tests appear</h2>
 <p>A project that can’t be discovered leaves its whole workspace folder without tests until the problem is fixed. A notification names the problem. Each message below is the start of one.</p>
 <ul>
-<li><strong>“Could not run 'ceedling version' for project …”</strong> Ceedling isn’t installed, or isn’t on the <code>PATH</code> of the shell the extension uses. Check that <code>ceedling version</code> works in a terminal. Set <a href="../manual/configuration/#ceedlingexplorershellpath"><code>ceedlingExplorer.shellPath</code></a> to the shell where it does, or <a href="../manual/configuration/#ceedlingexplorerceedlingcommand"><code>ceedlingExplorer.ceedlingCommand</code></a> to the command that runs it.</li>
+<li><strong>“Could not run 'ceedling version' for project …”</strong> Ceedling isn’t installed, or isn’t on the <code>PATH</code> of the shell the extension uses. Check that <code>ceedling version</code> works in a terminal. If it does on macOS or Linux, first see <a href="#ceedling-runs-in-a-terminal-but-not-in-the-extension">Ceedling runs in a terminal but not in the extension</a>. Otherwise, set <a href="../manual/configuration/#ceedlingexplorershellpath"><code>ceedlingExplorer.shellPath</code></a> to the shell where it does, or <a href="../manual/configuration/#ceedlingexplorerceedlingcommand"><code>ceedlingExplorer.ceedlingCommand</code></a> to the command that runs it.</li>
 <li><strong>“Ceedling version … is not supported.”</strong> The project runs a Ceedling older than 1.0.0. Upgrade Ceedling, or the copy in the project’s <code>vendor/ceedling</code>.</li>
 <li><strong>“Ceedling stopped reporting its version for project …”</strong> Ceedling itself stopped with an error, which the message quotes. A project file, a mixin, or a <code>:project</code> ↳ <code>:which_ceedling</code> that names a missing installation usually causes it.</li>
 <li><strong>“Failed to resolve Ceedling's configuration for project …”</strong> <code>ceedling dumpconfig</code> failed, and the message quotes Ceedling’s error. Check that the paths in <a href="../manual/configuration/#ceedlingexplorerprojects"><code>ceedlingExplorer.projects</code></a> and every mixin exist.</li>
@@ -1525,6 +1559,12 @@
 <li><strong>“Failed to load Ceedling project: …”</strong> Discovery failed unexpectedly. Please <a href="https://github.com/ThrowTheSwitch/vscode-ceedling/issues">report it</a>, with the log’s copy of the message.</li>
 </ul>
 <p>A project the extension can’t find shows no notification at all. That happens when the project file isn’t at the workspace folder’s root, or when a <code>ceedlingExplorer.projects[].path</code> names a directory or YAML file without a project file to go with it. Name the project’s path in <a href="../manual/configuration/#ceedlingexplorerprojects"><code>ceedlingExplorer.projects</code></a>.</p>
+<h3 id="ceedling-runs-in-a-terminal-but-not-in-the-extension">Ceedling runs in a terminal but not in the extension</h3>
+<p>VS Code may have started without your shell’s <code>PATH</code>. This happens on macOS and Linux when VS Code is opened from the desktop or at login, rather than with the <code>code</code> command. VS Code then runs your shell once to read its environment, and gives up after 10 seconds by default. Every extension is left with the system’s basic <code>PATH</code>. A terminal still finds Ceedling because it reads your shell’s startup files itself.</p>
+<p>VS Code reports the failure as “Unable to resolve your shell environment in a reasonable time.” To find the message later, run <em>Developer: Open Logs Folder</em> and look in <code>main.log</code>.</p>
+<p>Quit VS Code completely and reopen it. Reloading the window isn’t enough, because VS Code keeps the environment it started with. If the problem returns, speed up your shell’s startup files, or allow them more time in your user settings:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nt">"application.shellEnvironmentResolutionTimeout"</span><span class="p">:</span><span class="w"> </span><span class="mi">60</span>
+</code></pre></div>
 <h2 id="a-run-shows-no-results">A run shows no results</h2>
 <p>A build that fails marks each of its tests errored, with the build’s error. The <em>Test Results</em> panel shows Ceedling’s output, with the compiler or linker error in full. <a href="../manual/problem-matching/">Problem matching</a> can also put those errors in the editor.</p>
 <p>A test marked errored with “Ceedling reported no result for this test” ran in a build that reported others. Usually the test list is stale. Refresh the <em>Testing</em> view. The log then shows “Ceedling reported results matching no discovered test” for any results the extension couldn’t place.</p>

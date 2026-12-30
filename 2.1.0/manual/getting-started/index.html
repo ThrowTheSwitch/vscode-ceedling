@@ -709,7 +709,7 @@
   <span class="md-ellipsis">
     
   
-    Write Parametrized Tests
+    Write Parameterized Tests
   
 
     
@@ -1536,14 +1536,14 @@
 <p>The extension needs a recent VS Code and Ceedling 1.0.0 or later.</p>
 <ul>
 <li><strong>VS Code</strong> 1.88.0 or later. That release added the test coverage views that <em>Run with Coverage</em> uses.</li>
-<li><strong>Ceedling</strong> 1.0.0 or later. Ceedling 1.0.0 through 1.2.3 are supported. The <a href="https://docs.throwtheswitch.org/Ceedling/latest/">Ceedling documentation</a> covers installing it.</li>
+<li><strong>Ceedling</strong> 1.0.0 or later. Ceedling 1.0.0 through 1.2.4 are supported. The <a href="https://docs.throwtheswitch.org/Ceedling/latest/">Ceedling documentation</a> covers installing it.</li>
 <li><strong>Code coverage</strong> also needs one of Ceedling’s coverage plugins: gcov, with a report tool, or Bullseye, with a licensed installation. See <a href="../code-coverage/">Code Coverage</a>.</li>
 <li><strong>Debugging</strong> needs a debugger extension, such as Microsoft’s C/C++ extension, and a <code>launch.json</code> configuration. See <a href="../debugging/">Debugging</a>.</li>
 </ul>
 <h2 id="installing">Installing</h2>
 <p>Install the extension from the Visual Studio Marketplace. Search the <em>Extensions</em> view for “Ceedling”, or open the <a href="https://marketplace.visualstudio.com/items?itemName=throw-the-switch.vscode-ceedling">Marketplace page</a>. Its identifier is <code>throw-the-switch.vscode-ceedling</code>.</p>
 <h2 id="opening-a-project">Opening a project</h2>
-<p>Open the folder or workspace containing your Ceedling project, then open the <em>Testing</em> view, the flask icon in the Activity Bar. The view lists every test file, test function, and parametrized test case. Run and debug tests from it, or from the icons beside each test in the editor.</p>
+<p>Open the folder or workspace containing your Ceedling project, then open the <em>Testing</em> view, the flask icon in the Activity Bar. The view lists every test file, test function, and parameterized test case. Run and debug tests from it, or from the icons beside each test in the editor.</p>
 <p>Two settings cover most projects that don’t work straight away.</p>
 <ul>
 <li>When the project file isn’t at the folder’s root, name the project in <a href="../configuration/#ceedlingexplorerprojects"><code>ceedlingExplorer.projects</code></a>.</li>
@@ -1555,7 +1555,7 @@
 <ol>
 <li><code>ceedling version</code> checks that Ceedling runs and is 1.0.0 or later. It honors a Ceedling vendored in the project’s <code>vendor/ceedling</code>, or named by <code>WHICH_CEEDLING</code>. From Ceedling 1.2.2, it runs again with the project’s own project file and mixins, which may select another installation through <code>:project</code> ↳ <code>:which_ceedling</code>. The version decides which of Ceedling’s features the extension uses, such as running a test file by its path from Ceedling 1.2.0.</li>
 <li><a href="https://docs.throwtheswitch.org/Ceedling/latest/getting-started/command-line/#ceedling-dumpconfig-filepath-sections"><code>ceedling dumpconfig</code></a> resolves the project’s configuration, with its mixins and plugin defaults applied.</li>
-<li><code>ceedling files:test</code> lists the project’s test files. The extension then reads each one to find its test functions and parametrized cases.</li>
+<li><code>ceedling files:test</code> lists the project’s test files. The extension then reads each one to find its test functions and parameterized cases.</li>
 </ol>
 <p>The extension applies a mixin of its own to every command that reads or runs the project. It enables the <code>report_tests_log_factory</code> plugin’s <code>cppunit</code> report, which is where the extension reads test results. No plugin setup is needed in <code>project.yml</code>. <a href="../configuration/#mixins">Configuration</a> explains how it combines with your own mixins.</p>
 <h2 id="how-the-extension-runs-ceedling">How the extension runs Ceedling</h2>

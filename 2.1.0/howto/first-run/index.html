@@ -816,7 +816,7 @@
   <span class="md-ellipsis">
     
   
-    Write Parametrized Tests
+    Write Parameterized Tests
   
 
     
@@ -1499,7 +1499,9 @@
 <li><strong>Run a test.</strong> Choose the run button beside a test function. Its result appears beside it, and a failure shows its message at the failing line in the editor.</li>
 <li><strong>Run them all.</strong> Choose <em>Run Tests</em> at the top of the view, to run every test file.</li>
 </ol>
-<p>The editor’s gutter shows run and debug buttons beside each test function too.</p>
+<p>The <em>Testing</em> view then lists each test with its result. Here one test passed, one failed, and one was ignored. The failure’s message also shows in the editor, at its line.</p>
+<p><img alt="The Testing view with each test's result, beside a failed test's message in the editor" src="../../assets/images/testResultsOverview.png" /></p>
+<p>The editor’s gutter has an icon beside each test function too. Choose it to run the test, or right-click it to debug instead.</p>
 <h2 id="when-no-tests-appear">When no tests appear</h2>
 <p>The extension looks for the project file at the folder’s root. Two settings cover most projects where it isn’t found, or where Ceedling won’t run.</p>
 <p>A project in a subdirectory needs its path in <code>ceedlingExplorer.projects</code>. Add it to the folder’s <code>.vscode/settings.json</code>.</p>

@@ -827,7 +827,7 @@
   <span class="md-ellipsis">
     
   
-    Write Parametrized Tests
+    Write Parameterized Tests
   
 
     
@@ -1548,6 +1548,8 @@
 </ul>
 <h2 id="several-workspace-folders">Several workspace folders</h2>
 <p>A multi-root workspace lists each folder’s projects under an entry of its own. By default, each entry shows its workspace folder name followed by <code>/</code>, e.g. <code>firmware/</code>. A folder holding a single project with a <code>name</code> setting or a Ceedling project name shows the project’s label instead, as <a href="../../manual/running-tests/#project-labels">Project labels</a> explains. Each folder reads its own <code>.vscode/settings.json</code>, so each can describe its projects differently.</p>
+<p>This workspace shows each kind of label. <code>firmware/</code> and <code>monorepo/</code> are workspace folder names. <code>Q-36</code> is the Ceedling project name of the one project in its folder. The projects beneath <code>monorepo/</code> have labels of their own.</p>
+<p><img alt="A multi-root workspace's entries in the Testing view" src="../../assets/images/projectLabels.png" width="390" /></p>
 <!-- example: workspace layout-multi-root -->
 
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">{</span>
