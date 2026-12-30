@@ -1,0 +1,7 @@
+# The documentation site as a prerelease publishes it: mkdocs.yml, plus the setting that swaps the
+# outdated-version banner for the prerelease one in docs/overrides/main.html. MkDocs merges this
+# file's mappings into those it inherits.
+INHERIT: mkdocs.yml
+
+extra:
+  prerelease: true

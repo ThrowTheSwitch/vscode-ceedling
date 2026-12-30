@@ -1,0 +1,76 @@
+# Reusable workflow, called by _publish-extension.yml. It is not triggered directly.
+#
+# Publishes the tagged commit's documentation to the documentation site, by pushing the gh-pages
+# branch that GitHub Pages serves. docs_deployment.sh decides whether the tag publishes, and
+# where. A tag that publishes nothing still succeeds. The structure follows Ceedling's
+# _deploy-docs.yml.
+#
+# It runs the recipes a maintainer runs to deploy by hand, so both check and build the site the
+# same way. docs/Development.md section 8 covers them.
+
+name: Deploy the Documentation
+
+on:
+  workflow_call:
+
+permissions:
+  contents: write  # Pushes gh-pages
+
+jobs:
+  deploy:
+    name: Deploy to the Documentation Site
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Two tags pushed together would otherwise race to push gh-pages.
+    concurrency:
+      group: docs-deploy
+      cancel-in-progress: false
+    env:
+      JUST_VERSION: 1.35.0
+      JUST_SHA256: c4172306e241bd175c07316156a610593fa2b687ac49418520a375605d7cead4
+    steps:
+    # Every tag, to tell which minor releases are out.
+    - name: Checkout
+      uses: actions/checkout@v7
+      with:
+        fetch-depth: 0
+
+    # shell: bash adds pipefail, so tee can't hide the script's failure.
+    - name: Decide where to deploy
+      id: plan
+      shell: bash
+      run: .github/workflows/docs_deployment.sh "${GITHUB_REF_NAME}" | tee -a "$GITHUB_OUTPUT"
+
+    # This job can push to the repository, so it runs only the exact just binary named above.
+    - name: Install just
+      if: steps.plan.outputs.deploy == 'true'
+      run: |
+        ARCHIVE="just-${JUST_VERSION}-x86_64-unknown-linux-musl.tar.gz"
+        cd "$RUNNER_TEMP"
+        curl -sSfL --retry 3 -O "https://github.com/casey/just/releases/download/${JUST_VERSION}/${ARCHIVE}"
+        echo "${JUST_SHA256}  ${ARCHIVE}" | sha256sum --check
+        mkdir just-bin
+        tar -xzf "$ARCHIVE" -C just-bin just
+        echo "${RUNNER_TEMP}/just-bin" >> "$GITHUB_PATH"
+
+    - name: Install the documentation tools
+      if: steps.plan.outputs.deploy == 'true'
+      run: just docs-install
+
+    # mike commits to a local gh-pages and pushes it, so it starts from the published branch. One
+    # deploy is larger than git's default postBuffer, past which GitHub can refuse the push with
+    # HTTP 400.
+    - name: Prepare to push the site
+      if: steps.plan.outputs.deploy == 'true'
+      run: |
+        git fetch --no-tags origin +gh-pages:gh-pages
+        git config user.name 'github-actions[bot]'
+        git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+        git config http.postBuffer 157286400
+
+    - name: Deploy the documentation
+      if: steps.plan.outputs.deploy == 'true'
+      env:
+        RECIPE: ${{ steps.plan.outputs.recipe }}
+        VERSION: ${{ steps.plan.outputs.version }}
+      run: just "$RECIPE" "$VERSION"
