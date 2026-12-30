@@ -6,8 +6,9 @@
 //    differs between layouts. Both must succeed, so the older layout's files exist.
 // 2. With the image's own Ceedling, a debug build must return the executable just built, never the
 //    one left in the older layout. Where that Ceedling moved the layout and found the older one's
-//    dependency cache, it warns, and the engine must offer a clobber once. Elsewhere it must offer
-//    none. A reworded warning the engine doesn't recognize fails here.
+//    dependency cache, it warns, and the engine must offer a clobber once. From 1.2.4 it warns after
+//    any earlier release that kept one, and the notice names the layout only where that moved.
+//    Elsewhere the engine must offer none. A reworded warning it doesn't recognize fails here.
 // 3. Reports read every counter on disk. With resets, coverage must equal a clobbered build's,
 //    since the engine's reset clears the older layout's counters too. Without, where the layout
 //    moved, coverage must differ from a clobbered build's, since reports count the older layout's
@@ -31,6 +32,8 @@ const COVERED = 'test/test_calculator.c';
 const NESTED = 'test/unit/test_nested.c';
 // The first release keeping a dependency cache, which a later layout's first build sets aside.
 const FIRST_CACHED = '1.2.0';
+// The first release that warns of an earlier one's cache though the layout stayed.
+const FIRST_WARNING_ALWAYS = '1.2.4';
 
 main('upgrade', async (checks) => {
     parseArgs([]);
@@ -44,7 +47,7 @@ main('upgrade', async (checks) => {
         // Whether the newer Ceedling builds the covered test, at its test path's root, elsewhere.
         const place = (release: string) => testBuildName(COVERED, testBuildLayout(capabilitiesOf(release)), { testPaths: ['+:test/**'], projectDir: `${WS}/project`, platform: 'linux' });
         const moved = place(own) !== place(releaseOf(installation));
-        const warns = moved && semver.gte(releaseOf(installation), FIRST_CACHED);
+        const warns = semver.gte(releaseOf(installation), FIRST_CACHED) && (moved || semver.gte(own, FIRST_WARNING_ALWAYS));
         for (const resets of [true, false]) {
             const label = `from ${installation}, counters ${resets ? 'reset' : 'kept'}`;
             fs.rmSync(`${WS}/project`, { recursive: true, force: true });
@@ -88,9 +91,11 @@ main('upgrade', async (checks) => {
                 // eslint-disable-next-line no-await-in-loop -- as above
                 const after = describe(await cover());
                 checks.expect(upgrades.length === (warns ? 1 : 0),
-                    `${label}: the engine offered ${upgrades.length} clobbers, but Ceedling ${warns ? 'warns of' : 'has no'} a layout upgrade`);
+                    `${label}: the engine offered ${upgrades.length} clobbers, but Ceedling ${warns ? 'warns' : 'has nothing to warn'} of an upgrade`);
                 const notice = upgrades[0]?.message ?? '';
-                if (warns) {
+                if (warns && !moved) {
+                    checks.expect(/earlier Ceedling release/i.test(notice) && !/layout/i.test(notice), `${label}: the notice reads "${notice}"`);
+                } else if (warns) {
                     checks.expect(resets ? /coverage stays exact/i.test(notice) : /coverage reports also count/i.test(notice), `${label}: the notice reads "${notice}"`);
                 }
                 // eslint-disable-next-line no-await-in-loop -- as above

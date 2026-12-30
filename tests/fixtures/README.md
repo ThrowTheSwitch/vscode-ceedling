@@ -17,6 +17,11 @@ Fixtures are grouped by where they came from.
 
   [`tests/unit/docsExamples.test.ts`](../unit/docsExamples.test.ts) runs the How-To guides’ problem-matching examples against the last two.
 - `ceedling-1.2.3/dumpconfig-executable-elf.yml` came from Ceedling 1.2.3’s published gem, installed over 1.2.1’s image. `capture.sh` ran it with `CAPTURE_TASK='dumpconfig --stdout'` and `CAPTURE_MIXIN` naming a mixin that sets `:extension` ↳ `:executable` to `.elf`. Its `:executable` is the list `[".elf"]`, as `dumpconfig` writes every file type’s extensions from 1.2.0.
+- `ceedling-1.2.4/` came from a gem built from Ceedling’s `master` at `023ddefb`, shortly before 1.2.4’s release, with `CAPTURE_BASE=1.2.3`:
+  - `cppunit-report-unity-parity.xml` from `source/test_unity_parity.c`;
+  - `cppunit-report-param-literals.xml` from `source/test_param_literals.c` and `source/point.h`, whose cases hold braces, as only 1.2.4 and later build;
+  - `test-upgrade-stdout.txt` from `source/test_whitespace.c` with `CAPTURE_PRIOR=1`, the first build after 1.2.3, whose warning names an earlier version;
+  - `test-upgrade-layout-stdout.txt` likewise with `CAPTURE_BASE=1.2.2`, whose warning names an earlier build layout.
 - `clang-19.1/diagnostics-stderr.txt` holds Clang 19.1’s own output, not Ceedling’s, for a compile with `-Wall` and a link with an undefined reference. It was run by hand in the 1.2.2 image, with Debian’s `clang` installed, as `clang -Wall -c warn.c` and `clang -g link.c`. Both inputs sit beside it. [`tests/unit/problemMatching.test.ts`](../unit/problemMatching.test.ts) checks that the `gcc` preset reads it.
 - `source/` holds C test files. Some are read directly by discovery tests. Others are the inputs whose reports live under `ceedling-<version>/`. Each file's header comment names its reports.
 - `dumpconfig/` holds `ceedling dumpconfig` output. See [its own README](dumpconfig/README.md).
@@ -28,7 +33,7 @@ Fixtures are grouped by where they came from.
 
 ## Capturing new fixtures
 
-[`capture/capture.sh`](capture/capture.sh) runs test files through a Ceedling release’s image in Docker, or through a Ceedling gem installed over one. It uses the `throwtheswitch/madsciencelab-plugins:<version>` images. An absolute path to a `.gem` file works in place of a version, e.g. for a release not yet published. The script installs it over 1.2.1’s image.
+[`capture/capture.sh`](capture/capture.sh) runs test files through a Ceedling release’s image in Docker, or through a Ceedling gem installed over one. It uses the `throwtheswitch/madsciencelab-plugins:<version>` images. An absolute path to a `.gem` file works in place of a version, e.g. for a release not yet published. The script installs it over `CAPTURE_BASE`’s image.
 
 ```sh
 tests/fixtures/capture/capture.sh 1.2.0 /tmp/out tests/fixtures/source/test_unity_parity.c
@@ -39,11 +44,12 @@ The script copies each file into `test/` of a minimal project ([`capture/project
 
 The project enables `:unity` ↳ `:use_param_tests` and disables test preprocessing, so parameterized markers expand on every Ceedling version. A run under Ceedling 1.0.0 needs the latter.
 
-Four environment variables vary the run.
+Five environment variables vary the run.
 - `CAPTURE_TASK` replaces `test:all`, e.g. with `files:test`.
 - `CAPTURE_MIXIN` names a mixin file to apply too, e.g. one setting `:use_backtrace: :gdb`.
 - `CAPTURE_VENDOR=1` copies the running Ceedling into the project’s `vendor/ceedling`. Ceedling then hands off to that copy, as to any other installation. From 1.2.2 it says so on stdout.
-- `CAPTURE_PRIOR=1`, with a gem, first builds the project with 1.2.1, as a project upgraded from it.
+- `CAPTURE_PRIOR=1`, with a gem, first builds the project with `CAPTURE_BASE`, as a project upgraded from it.
+- `CAPTURE_BASE` names the release whose image a gem installs over, 1.2.1 by default.
 
 ### Coverage reports
 

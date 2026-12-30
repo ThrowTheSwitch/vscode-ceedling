@@ -39,6 +39,9 @@ const APPLICATION_FEATURES = {
     // Each test builds in directories of its own, its name closed by `_t_`, e.g.
     // `test/out/test/unit/test_foo/_t_/`, so no test's directory lies inside another's.
     ownTestRoots: '1.2.3',
+    // Unity's runner generator reads braces and `;` in a parameterized case's arguments, e.g.
+    // `TEST_CASE((Point){1, 2})`. Earlier ones end the marker there. See discoverTests().
+    bracedTestArguments: '1.2.4',
     // `dumpconfig` and `files:test` write no files. Earlier versions rewrite the build root's
     // vendored Unity and CMock sources in place (Ceedling#1361). Both still create the build root's
     // missing directories, as every command does.

@@ -4,9 +4,9 @@ This document tells the story of each release: the highlights worth reading befo
 
 ---
 
-# Unreleased
+# 2.1.0 — 2026-12-30
 
-This release makes the _Testing_ view agree with Ceedling exactly, adds Ceedling 1.2.0 support, and makes everyday use more dependable.
+This release makes the _Testing_ view agree with Ceedling exactly, supports Ceedling through 1.2.4, and makes everyday use more dependable.
 
 ## 👀 Highlights
 
@@ -16,7 +16,9 @@ Project configuration now comes from Ceedling itself. The extension reads it wit
 
 Code coverage arrives in VS Code’s own coverage views. _Run with Coverage_ runs tests through Ceedling’s gcov plugin, with gcovr or ReportGenerator, or through its Bullseye plugin, with the commercial [Bullseye Coverage](https://www.bullseye.com/). Each run shows only what it executed, unless you choose to accumulate coverage. A project may enable both plugins, and the _Testing_ view then offers a Coverage profile for each. See [Code Coverage](https://docs.throwtheswitch.org/vscode-ceedling/latest/manual/code-coverage/).
 
-Ceedling 1.2.0 is supported. Projects may use `ceedling.yml`. Same-named test files in different directories each work. Every run reruns its tests, because 1.2.0’s cached results don’t account for running a single test.
+Ceedling 1.2.0 through 1.2.4 are supported. Projects may use `ceedling.yml`. Same-named test files in different directories each work. Every run reruns its tests, because 1.2.0’s cached results don’t account for running a single test. Debugging and coverage find each test’s build wherever these releases put it. With Ceedling 1.2.4, a `TEST_CASE()` may take a compound literal, e.g. `TEST_CASE((Point){1, 2}, 3)`.
+
+Changing Ceedling releases is easier. When the new release’s first build warns that an earlier one built the project, the extension offers to clobber it. See [Upgrade Ceedling](https://docs.throwtheswitch.org/vscode-ceedling/latest/howto/upgrade-ceedling/).
 
 The _Testing_ view now labels each workspace folder’s entry by its folder. The entry shows the workspace folder name followed by `/`, e.g. `firmware/`, where it once read only _Ceedling_. A project can also be labeled by its Ceedling project name, the `:project` ↳ `:name` that Ceedling prints in its banner. The `name` setting in `ceedlingExplorer.projects` takes precedence over the Ceedling project name. See [Project labels](https://docs.throwtheswitch.org/vscode-ceedling/latest/manual/running-tests/#project-labels).
 

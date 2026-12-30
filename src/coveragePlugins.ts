@@ -73,7 +73,7 @@ export const COVERAGE_PLUGIN: Readonly<Record<CoveragePlugin, CoveragePluginInfo
         advice: {
             cobertura: 'Add Cobertura to :gcov: ↳ :reports:, with gcovr or ReportGenerator among :gcov: ↳ :utilities:.',
             noReport: 'Check that gcovr or ReportGenerator runs in the configured shell.',
-            noSources: 'gcovr reports only sources beneath :gcov: ↳ :gcovr: ↳ :report_root:, the project directory by default.',
+            noSources: 'gcovr reports only sources beneath :gcov: ↳ :gcovr: ↳ :report_root:. Before Ceedling 1.2.4, that is the project directory by default.',
         },
         page: 'https://docs.throwtheswitch.org/vscode-ceedling/latest/manual/code-coverage/gcov/#what-gcov-coverage-needs',
     },

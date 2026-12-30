@@ -4,11 +4,11 @@
 # tests in the sidecar first; `just validate` does both. See docs/Development.md.
 #
 # usage: run.sh <ceedling-version | ceedling.gem> <suite> [args...]
-#   <ceedling-version>  a throwtheswitch/madsciencelab-plugins image tag, e.g. 1.2.2
+#   <ceedling-version>  a throwtheswitch/madsciencelab-plugins image tag, e.g. 1.2.3
 #   <ceedling.gem>      the absolute path to a Ceedling .gem file, which then replaces the Ceedling of
-#                       CEEDLING_BASE (1.2.2)
-#   <suite>             stress, coverage, gated, layout, latency, mixed, upgrade, projectfiles, all,
-#                       bullseye, or a probe: probe:fixes, probe:overlap, probe:syscalls. `list` prints
+#                       CEEDLING_BASE (1.2.3)
+#   <suite>             stress, coverage, gated, layout, latency, mixed, upgrade, projectfiles, cases,
+#                       all, bullseye, or a probe: probe:fixes, probe:overlap, probe:syscalls. `list` prints
 #                       what `all` runs.
 #                       bullseye, never in `all`, needs BULLSEYE_INSTALLER, an unpacked Bullseye
 #                       Coverage installer for Linux x64, and BULLSEYE_LICENSE_KEY. Bullseye is
@@ -27,7 +27,7 @@ repo=$(cd "$(dirname "$0")/../.." && pwd)
 sidecar_image=${SIDECAR_IMAGE:-vscode-ceedling-sidecar}
 node_modules_volume=${NODE_MODULES_VOLUME:-vscode-ceedling-node-modules}
 # What `all` runs, one suite and its flags per entry. Every suite is in it.
-all=("stress" "stress --shared-build-root" "coverage" "gated" "layout" "latency" "latency --vendored" "mixed" "upgrade" "projectfiles")
+all=("stress" "stress --shared-build-root" "coverage" "gated" "layout" "latency" "latency --vendored" "mixed" "upgrade" "projectfiles" "cases")
 suites=()
 for entry in "${all[@]}"; do suites+=("${entry%% *}"); done
 case $suite in
@@ -55,7 +55,7 @@ if [[ -n $gem && $gem != *.gem ]]; then
 fi
 if [[ $version == *.gem ]]; then
     [ -z "$gem" ] || { echo "error: give a gem either as the version or as CEEDLING_GEM, not both" >&2; exit 1; }
-    gem=$version base=${CEEDLING_BASE:-1.2.2} mode=install
+    gem=$version base=${CEEDLING_BASE:-1.2.3} mode=install
 fi
 directory=$(mktemp -d)
 trap 'rm -rf "$directory"' EXIT

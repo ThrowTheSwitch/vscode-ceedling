@@ -4,7 +4,7 @@ This document explains each change that can break an existing setup, and what to
 
 ---
 
-# [Unreleased]
+# [2.1.0] — 2026-12-30
 
 ## Minimum VS Code version is now 1.88.0
 

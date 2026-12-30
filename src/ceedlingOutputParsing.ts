@@ -97,14 +97,22 @@ export function extractCeedlingException(output: string): string | undefined {
     return block.join('\n').trimEnd();
 }
 
-// Whether a build's output carries Ceedling's warning that its dependency cache comes from an
-// earlier build layout, as on the first build of 1.2.2 or 1.2.3 after 1.2.0 or later. The old
-// layout's output stays until a clobber. The warning's key words, all on one line in any case,
-// identify it, so a reworded or decorated warning, or one naming another cache, still counts.
-const LAYOUT_UPGRADE_WORDS = [/dependency cache/i, /\bearlier\b/i, /build layout/i, /\bclobber\b/i];
+// What an upgrade changed: where builds go, or only the release.
+export type UpgradeKind = 'layout' | 'release';
 
-export function detectLayoutUpgrade(output: string): boolean {
-    return outputLines(output).some((line) => LAYOUT_UPGRADE_WORDS.every((word) => word.test(line)));
+// Ceedling's warning that an earlier release wrote its dependency cache, as on the first build
+// after an upgrade from 1.2.0 or later. Output the new release doesn't use stays until a clobber,
+// which the warning advises. It names the build layout where that moved, as 1.2.2 and 1.2.3 moved
+// it. From 1.2.4 Ceedling also warns where it didn't. The key words, all on one line in any case,
+// identify it, so a reworded or decorated warning, or one naming another cache, still counts.
+const UPGRADE_WORDS = [/dependency cache/i, /\bearlier\b/i, /\bclobber\b/i];
+
+export function detectUpgrade(output: string): UpgradeKind | undefined {
+    const warnings = outputLines(output).filter((line) => UPGRADE_WORDS.every((word) => word.test(line)));
+    if (warnings.length === 0) {
+        return undefined;
+    }
+    return warnings.some((line) => /build layout/i.test(line)) ? 'layout' : 'release';
 }
 
 // Ceedling's own exception, from whichever stream carried it.

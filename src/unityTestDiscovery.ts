@@ -11,6 +11,9 @@ export type DiscoveryOptions = {
     testPrefix: string,
     // `:unity` ↳ `:use_param_tests`. When false, Unity ignores every parameterization marker.
     useParamTests: boolean,
+    // Whether a marker's arguments may hold braces and `;`, as in a compound literal. Unity's
+    // generator reads them so from Ceedling 1.2.4.
+    bracedArguments: boolean,
 };
 
 // `line` values are 0-based, matching vscode.Position.
@@ -30,7 +33,7 @@ function captured(match: RegExpMatchArray, group: number): string {
 export function discoverTests(source: string, options: DiscoveryOptions): DiscoveryResult {
     const warnings: string[] = [];
     const found = findTests(source, options, warnings);
-    return { tests: locateTests(source, found), warnings };
+    return { tests: locateTests(source, found, options), warnings };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -41,12 +44,48 @@ export function discoverTests(source: string, options: DiscoveryOptions): Discov
 const HIDE_IN_STRINGS: Record<string, string> = { '{': '@co@', '}': '@cc@', ';': '@ss@', '/': '@fs@' };
 const UNHIDE: Record<string, string> = { '@co@': '{', '@cc@': '}', '@ss@': ';', '@fs@': '/', '@quote@': '\\"', '@apos@': "\\'" };
 
-// Unity's own sequence: hide escaped quotes and string contents, strip comments, then split at
-// preprocessor lines and at `;`, `{`, and `}`. A test signature must then sit within one piece.
-function logicalLines(source: string): string[] {
+function hideDelimiters(text: string): string {
+    return text.replace(/[{};/]/g, (c) => HIDE_IN_STRINGS[c] ?? c);
+}
+
+// Rewrites each marker with balanced parentheses, a stand-in for the recursive pattern Unity uses.
+// One that never balances stays as it is.
+function replaceMarkerArguments(text: string, replace: (marker: string) => string): string {
+    const opening = /TEST_(?:CASE|RANGE|MATRIX)\s*\(/g;
+    let result = '';
+    let done = 0;
+    for (let match = opening.exec(text); match !== null; match = opening.exec(text)) {
+        const end = closingParenthesis(text, opening.lastIndex);
+        if (end !== undefined) {
+            result += text.slice(done, match.index) + replace(text.slice(match.index, end));
+            done = opening.lastIndex = end;
+        }
+    }
+    return result + text.slice(done);
+}
+
+// The offset just past the parenthesis closing the one before `start`.
+function closingParenthesis(text: string, start: number): number | undefined {
+    const parenthesis = /[()]/g;
+    parenthesis.lastIndex = start;
+    let depth = 1;
+    for (let match = parenthesis.exec(text); match !== null; match = parenthesis.exec(text)) {
+        depth += match[0] === '(' ? 1 : -1;
+        if (depth === 0) return parenthesis.lastIndex;
+    }
+    return undefined;
+}
+
+// Unity's own sequence: hide escaped quotes and string contents, strip comments, hide marker
+// arguments' delimiters where its version does, then split at preprocessor lines and at `;`, `{`,
+// and `}`. A test signature must then sit within one piece.
+function logicalLines(source: string, bracedArguments: boolean): string[] {
     let text = source.replace(/\\"/g, '@quote@').replace(/\\'/g, '@apos@');
-    text = text.replace(/("[^"\n]*")|('[^'\n]*')/g, (literal) => literal.replace(/[{};/]/g, (c) => HIDE_IN_STRINGS[c] ?? c));
+    text = text.replace(/("[^"\n]*")|('[^'\n]*')/g, hideDelimiters);
     text = stripComments(text, () => '');
+    if (bracedArguments) {
+        text = replaceMarkerArguments(text, hideDelimiters);
+    }
     // Splitting on capture groups yields undefined for each group that didn't participate, though
     // the library types the result as string[].
     return text.split(/(^\s*#.*$)|(;|\{|\})/m)
@@ -73,7 +112,7 @@ function findTests(source: string, options: DiscoveryOptions, warnings: string[]
     );
     const found: FoundTest[] = [];
     const seen = new Set<string>();
-    for (const line of logicalLines(source)) {
+    for (const line of logicalLines(source, options.bracedArguments)) {
         const match = testPattern.exec(line);
         if (!match) {
             continue;
@@ -248,8 +287,11 @@ function blankCommentsAndStrings(source: string): string {
     return stripComments(text, blank);
 }
 
-function locateTests(source: string, found: FoundTest[]): DiscoveredTest[] {
-    const blanked = blankCommentsAndStrings(source);
+function locateTests(source: string, found: FoundTest[], { bracedArguments }: DiscoveryOptions): DiscoveredTest[] {
+    const code = blankCommentsAndStrings(source);
+    // Braces within a marker aren't boundaries where Unity hides them.
+    // Stryker disable next-line StringLiteral: any filler without a line break gives the same lines
+    const blanked = bracedArguments ? replaceMarkerArguments(code, (marker) => marker.replace(/[{};]/g, ' ')) : code;
     const lineStarts = [0, ...[...blanked.matchAll(/\n/g)].map((m) => m.index + 1)];
     // The last line starting at or before `offset`, by binary search over the line starts.
     const lineAt = (offset: number) => {

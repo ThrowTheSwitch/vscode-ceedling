@@ -37,6 +37,8 @@ void test_AddReturnsTheSum(int a, int b, int sum)
 
 The _Testing_ view lists two cases, `1, 2, 3` and `-1, 1, 0`.
 
+From Ceedling 1.2.4, an argument may be a compound literal, e.g. `TEST_CASE((Point){1, 2}, 3)`, of a type from a header the test file includes.
+
 **`TEST_RANGE()`** steps each parameter through a range, `[start, end, step]`. Square brackets include the end, and angle brackets, `<start, end, step>`, exclude it. With several ranges, the cases are every combination.
 
 ```c

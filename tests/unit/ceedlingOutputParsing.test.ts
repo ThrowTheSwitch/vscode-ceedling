@@ -4,7 +4,7 @@ import * as path from 'path';
 import {
     buildFileLabelRegex,
     buildTestLabelRegex,
-    detectLayoutUpgrade,
+    detectUpgrade,
     extractCeedlingException,
     extractGdbLogReference,
     extractTestFunctionName,
@@ -272,7 +272,7 @@ suite('extractCeedlingException', () => {
     });
 });
 
-suite('detectLayoutUpgrade', () => {
+suite('detectUpgrade', () => {
     const captured = readFixture('ceedling-1.2.2', 'test-upgrade-stdout.txt');
     const warning = captured.split('\n').find((line) => /Dependency cache/.test(line)) ?? '';
 
@@ -280,7 +280,20 @@ suite('detectLayoutUpgrade', () => {
     // live Ceedling whose warning drifted.
     test('recognizes the warning Ceedling 1.2.2 logs on the first build after an upgrade', () => {
         assert.ok(warning !== '', 'the capture holds the warning');
-        assert.strictEqual(detectLayoutUpgrade(captured), true);
+        assert.strictEqual(detectUpgrade(captured), 'layout');
+    });
+
+    // The layout warning names the build layout. The other only an earlier version, since the
+    // layout stayed where it was. Both advise a clobber.
+    test('tells the two warnings of Ceedling 1.2.4 apart: a moved layout, and an earlier release alone', () => {
+        assert.strictEqual(detectUpgrade(readFixture('ceedling-1.2.4', 'test-upgrade-layout-stdout.txt')), 'layout');
+        assert.strictEqual(detectUpgrade(readFixture('ceedling-1.2.4', 'test-upgrade-stdout.txt')), 'release');
+    });
+
+    test('a moved layout outranks an earlier release, whichever cache warned first', () => {
+        const [layout, release] = ['test-upgrade-layout-stdout.txt', 'test-upgrade-stdout.txt'].map((name) => readFixture('ceedling-1.2.4', name));
+        assert.strictEqual(detectUpgrade(`${release}\n${layout}`), 'layout');
+        assert.strictEqual(detectUpgrade(`${layout}\n${release}`), 'layout');
     });
 
     test('keys on its words, not its exact wording, decoration, or cache path', () => {
@@ -292,7 +305,7 @@ suite('detectLayoutUpgrade', () => {
             `${captured.replace(/\n/g, '\r\n')}`,
             'Dependency cache x was written by an earlier build layout; run clobber.',
         ]) {
-            assert.strictEqual(detectLayoutUpgrade(variant), true, variant);
+            assert.strictEqual(detectUpgrade(variant), 'layout', variant);
         }
     });
 
@@ -304,13 +317,13 @@ suite('detectLayoutUpgrade', () => {
             readFixture('ceedling-1.2.1', 'test-stdout.txt'),
             '',
         ]) {
-            assert.strictEqual(detectLayoutUpgrade(output), false, output.slice(0, 200));
+            assert.strictEqual(detectUpgrade(output), undefined, output.slice(0, 200));
         }
     });
 
     test('needs every word on one line', () => {
         for (const separator of ['\n', '\r\n', '\r']) {
-            assert.strictEqual(detectLayoutUpgrade(`Dependency cache x comes from an earlier Ceedling${separator}build layout. Run \`ceedling clobber\`.`), false, JSON.stringify(separator));
+            assert.strictEqual(detectUpgrade(`Dependency cache x comes from an earlier Ceedling${separator}build layout. Run \`ceedling clobber\`.`), undefined, JSON.stringify(separator));
         }
     });
 });
