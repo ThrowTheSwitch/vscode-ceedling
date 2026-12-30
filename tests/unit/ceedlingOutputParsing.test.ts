@@ -143,7 +143,7 @@ suite('buildFileLabelRegex / buildTestLabelRegex', () => {
 });
 
 suite('extractTestFunctionName', () => {
-    test('strips the file prefix and any parametrized-case arguments', () => {
+    test('strips the file prefix and any parameterized-case arguments', () => {
         assert.strictEqual(
             extractTestFunctionName('test/test_calculator.c::test_add_should_ReturnSum'),
             'test_add_should_ReturnSum'
@@ -175,7 +175,7 @@ suite('testCaseFilterMatchedExactly', () => {
         assert.strictEqual(testCaseFilterMatchedExactly('test_add_should_ReturnSum', reported), false);
     });
 
-    test('allows multiple results for the same parametrized function', () => {
+    test('allows multiple results for the same parameterized function', () => {
         const reported = [
             'test/test_param.c::test_add_ParameterizedCases(2, 3, 5)',
             'test/test_param.c::test_add_ParameterizedCases(10, -4, 6)',

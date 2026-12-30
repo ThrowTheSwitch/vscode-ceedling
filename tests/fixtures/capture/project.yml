@@ -1,5 +1,5 @@
 # Minimal Ceedling project for capture.sh. Every file it is given lands in test/, where Ceedling
-# also finds a source file under test. :use_param_tests: is on so parametrized markers expand.
+# also finds a source file under test. :use_param_tests: is on so parameterized markers expand.
 ---
 :project:
   :name: "Capture"

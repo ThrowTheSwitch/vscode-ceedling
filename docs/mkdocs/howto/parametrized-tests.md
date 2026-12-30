@@ -1,6 +1,6 @@
-# Write Parametrized Tests
+# Write Parameterized Tests
 
-This guide sets up Unity’s parametrized tests, which run one test function once per set of arguments. It takes one project setting, and one marker line above each function. At the end, the _Testing_ view lists each case beneath its function, with its own result.
+This guide sets up Unity’s parameterized tests, which run one test function once per set of arguments. It takes one project setting, and one marker line above each function. At the end, the _Testing_ view lists each case beneath its function, with its own result.
 
 ## What you need
 
@@ -8,7 +8,7 @@ This guide sets up Unity’s parametrized tests, which run one test function onc
 
 ## Steps
 
-1. **Enable parametrized tests.** Add the setting below to `project.yml`, or to a [mixin][mixins].
+1. **Enable parameterized tests.** Add the setting below to `project.yml`, or to a [mixin][mixins].
 2. **On Ceedling 1.0.0, turn test preprocessing off.** Its preprocessing loses the markers. Set `:project` ↳ `:use_test_preprocessor` to `:none`, its default, or to `:mocks`. Ceedling 1.1.0 and later handle the markers either way.
 3. **Mark a test function** with `TEST_CASE()`, `TEST_RANGE()`, or `TEST_MATRIX()`, and give it parameters.
 4. **Run it.** Each case appears beneath its function, labeled with its arguments.
@@ -67,6 +67,6 @@ A case runs with all the other cases of its function, since Ceedling selects tes
 
 [first-run]: first-run.md
 [mixins]: ../manual/configuration.md#mixins
-[running]: ../manual/running-tests.md#parametrized-test-cases
+[running]: ../manual/running-tests.md#parameterized-test-cases
 
 <br/><br/>

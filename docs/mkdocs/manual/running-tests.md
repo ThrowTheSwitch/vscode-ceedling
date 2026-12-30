@@ -4,7 +4,7 @@ Tests run from VS Code’s _Testing_ view or from the editor, and their results 
 
 ## Where to run tests
 
-Every test in the _Testing_ view has run and debug buttons, and so does every test file. The editor’s gutter shows the same buttons beside each test function and parametrized case.
+Every test in the _Testing_ view has run and debug buttons, and so does every test file. The editor’s gutter shows the same buttons beside each test function and parameterized case.
 
 ![Running tests from the gutter](../assets/images/run.png){ width="276" }
 
@@ -45,18 +45,18 @@ Running a single test function runs only that function, through Ceedling’s `--
 
 Ceedling’s filter matches by substring, so a filter for `test_Add` also matches `test_AddOverflow`. When the filter matches another test in the file, the extension runs the whole file instead, and reports every test in it. The extension’s log says when that happens.
 
-## Parametrized test cases
+## Parameterized test cases
 
-Each case of a parametrized test appears beneath its function in the _Testing_ view, as Ceedling runs it. Unity’s `TEST_CASE()`, `TEST_RANGE()`, and `TEST_MATRIX()` all produce cases.
+Each case of a parameterized test appears beneath its function in the _Testing_ view, as Ceedling runs it. Unity’s `TEST_CASE()`, `TEST_RANGE()`, and `TEST_MATRIX()` all produce cases.
 
-Parametrized tests need one project setting. Unity’s markers take effect only with `:unity` ↳ `:use_param_tests` set to `true`. The _Testing_ view lists each case separately only then.
+Parameterized tests need one project setting. Unity’s markers take effect only with `:unity` ↳ `:use_param_tests` set to `true`. The _Testing_ view lists each case separately only then.
 
 ```yaml
 :unity:
   :use_param_tests: true
 ```
 
-Ceedling 1.0.0 also needs test-file preprocessing off, since its preprocessing loses the markers. Set `:project` ↳ `:use_test_preprocessor` to `:none`, its default, or to `:mocks`. Ceedling 1.1.0 and later handle parametrized tests either way.
+Ceedling 1.0.0 also needs test-file preprocessing off, since its preprocessing loses the markers. Set `:project` ↳ `:use_test_preprocessor` to `:none`, its default, or to `:mocks`. Ceedling 1.1.0 and later handle parameterized tests either way.
 
 Running one case runs all the cases of its function, since Ceedling selects tests by function. Every case reports its own result.
 

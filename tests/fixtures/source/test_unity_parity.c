@@ -49,7 +49,7 @@ void test_StringCaseArgs(const char* s)
 
 TEST_CASE(1)
 
-// A comment between parametrized markers.
+// A comment between parameterized markers.
 TEST_CASE(2)
 void test_CommentBetweenCases(int x)
 {

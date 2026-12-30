@@ -1,6 +1,6 @@
 # Ceedling for Visual Studio Code
 
-This [Visual Studio Code][vscode] extension runs your [Ceedling] test suite from VS Code’s built-in _Testing_ view. It lists every test file, test function, and parametrized case, and runs or debugs any of them from the view or the editor. It also reports failures at their lines, compiler problems in the editor, and code coverage in VS Code’s own coverage views.
+This [Visual Studio Code][vscode] extension runs your [Ceedling] test suite from VS Code’s built-in _Testing_ view. It lists every test file, test function, and parameterized case, and runs or debugs any of them from the view or the editor. It also reports failures at their lines, compiler problems in the editor, and code coverage in VS Code’s own coverage views.
 
 ![The Testing view listing a Ceedling project's tests](assets/images/screenshot.png)
 

@@ -30,7 +30,7 @@ Ceedling and its complementary [ThrowTheSwitch] pieces and parts are and always 
 
 The extension brings your Ceedling tests into VS Code’s own testing tools.
 
-* Lists every test file, test function, and parametrized test case in the _Testing_ view, with each one’s state.
+* Lists every test file, test function, and parameterized test case in the _Testing_ view, with each one’s state.
 * Adds run and debug icons beside each test in the editor’s gutter.
 * Shows a failed test’s message at its failing line, in the _Testing_ view and in the editor.
 * Runs a single test function without running the rest of its file.

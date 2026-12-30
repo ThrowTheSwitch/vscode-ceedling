@@ -1,6 +1,6 @@
 // Turns a Testing view run request into the fewest Ceedling invocations that cover it. Ceedling
 // always compiles a whole test file, and its --test-case filter narrows a run to one function,
-// never to one parametrized case. So a run plan has three granularities: a whole project
+// never to one parameterized case. So a run plan has three granularities: a whole project
 // (`test:all`), a whole file, or one function in a file. It has no `vscode` dependency. The
 // controller translates TestItems into PlanTargets.
 

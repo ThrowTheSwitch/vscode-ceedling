@@ -6,7 +6,7 @@ This document lists the problems currently known, grouped by the Ceedling versio
 
 ## All versions
 
-1. Debugging a single parametrized test case is not supported. Ceedling builds and runs a whole test file as one executable, so debugging always covers the containing file, never one `TEST_CASE`, `TEST_RANGE`, or `TEST_MATRIX` case.
+1. Debugging a single parameterized test case is not supported. Ceedling builds and runs a whole test file as one executable, so debugging always covers the containing file, never one `TEST_CASE`, `TEST_RANGE`, or `TEST_MATRIX` case.
 2. Projects sharing a directory, e.g. two project files, share Bullseye’s coverage file, `test.cov`, in it. Each one’s Bullseye coverage then includes the other’s runs. Giving each project its own directory avoids it.
 3. With Bullseye’s `:report_task: TRUE`, the first coverage report after a clean also covers test files, mocks, and the Unity, CMock, and CException frameworks. Ceedling leaves them out only after that report is written. Later reports leave them out ([Ceedling#1385](https://github.com/ThrowTheSwitch/Ceedling/issues/1385)).
 4. A hand-written test runner is not supported. The extension finds tests by matching `:test_runner` ↳ `:test_prefix` against function names in source, as Ceedling’s generated runner does. A project that writes its own runner with Unity’s `UNITY_SKIP_DEFAULT_RUNNER` and `RUN_TEST`, calling functions outside that convention, can’t have those results matched to tests. No setting changes this.
@@ -35,7 +35,7 @@ This document lists the problems currently known, grouped by the Ceedling versio
 
 ## Ceedling versions before 1.2.0
 
-1. A parametrized test whose arguments contain `<` or `&` (e.g. `TEST_CASE(1 < 2)`) makes every test in its file show an error. Ceedling before 1.2.0 writes these characters unescaped into its XML test report, and the extension cannot read the malformed report. Ceedling 1.2.0 fixes this.
+1. A parameterized test whose arguments contain `<` or `&` (e.g. `TEST_CASE(1 < 2)`) makes every test in its file show an error. Ceedling before 1.2.0 writes these characters unescaped into its XML test report, and the extension cannot read the malformed report. Ceedling 1.2.0 fixes this.
 
 ## Ceedling versions before 1.1.0
 

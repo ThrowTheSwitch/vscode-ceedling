@@ -166,7 +166,7 @@ Run all test cases. Each shows its state.
 * `test_calculator.c`: Two pass. One fails. One is ignored. `test_add_should_HandleSpaceBeforeParen` has a space before its parameter list, and it still passes.
 * `test_calculator_parametrized.c`: All parameterized test cases pass. `test_add_MatrixCases` lists four `TEST_MATRIX` cases. The commented-out `test_add_CommentedOut` does not appear.
 
-Click a single test’s gutter icon to run just that test. Ceedling still recompiles the whole file. Its `--test-case` filter narrows what runs and gets reported, not what gets built. A parametrized function’s cases always run together, since the filter selects functions, not cases.
+Click a single test’s gutter icon to run just that test. Ceedling still recompiles the whole file. Its `--test-case` filter narrows what runs and gets reported, not what gets built. A parameterized function’s cases always run together, since the filter selects functions, not cases.
 
 Click a test’s debug icon to debug it. A breakpoint in `src/Calculator.c` hits through the VS Code debugger.
 
@@ -176,7 +176,7 @@ Introduce a syntax error in `test_calculator.c`. Save. Run the test again. The e
 
 Run `test_calculator_crash.c`. `test_should_crash` dereferences a null pointer. `project.yml`’s `:use_backtrace` ⇒ `:simple` setting catches the crash and reports it as a normal failed test at the exact crashing line instead of a bare timeout or a silently stopped run.
 
-See [tests/manual/README.md](../tests/manual/README.md) for the `project.yml` settings the parametrized and crash tests need.
+See [tests/manual/README.md](../tests/manual/README.md) for the `project.yml` settings the parameterized and crash tests need.
 
 ## 5. Validation Against Real Ceedling
 
@@ -295,7 +295,7 @@ Every step runs against [`tests/manual/`](../tests/manual/), opened as its own f
 - [ ] **New test file.** Create `test/test_extra.c` with one test. It appears without a manual refresh. Delete it. It disappears.
 - [ ] **Non-Ceedling folder.** Add a folder with no project file to the workspace. No extra entry appears in the Testing view. The Ceedling entries are labeled with their folder names and a trailing `/`, e.g. `manual/`.
 - [ ] **Project labels.** The folder’s entry shows the project’s Ceedling project name, `VSCode-Ceedling Manual Test Project`, from `:project` ↳ `:name` in `tests/manual/project.yml`. Change that `:name` to `Calculator`, then save. The entry becomes `Calculator` without a refresh. Then set a `name` setting by adding `"ceedlingExplorer.projects": [{ "path": ".", "name": "Manual" }]` to `tests/manual/.vscode/settings.json`. The entry becomes `Manual`, since the `name` setting takes precedence. Remove the `:name` line and the setting, and the entry is `manual/`. Restore `project.yml` after.
-- [ ] **Parametrized test.** All cases in `test_calculator_parametrized.c` pass, on Ceedling 1.0.0, 1.1.10, and 1.2.0. `test_add_MatrixCases` shows four cases. `test_add_CommentedOut` is not listed.
+- [ ] **Parameterized test.** All cases in `test_calculator_parametrized.c` pass, on Ceedling 1.0.0, 1.1.10, and 1.2.0. `test_add_MatrixCases` shows four cases. `test_add_CommentedOut` is not listed.
 - [ ] **Crash handling.** `test_should_crash` in `test_calculator_crash.c` shows as a failed test, at the exact crashing line, on every Ceedling version.
 - [ ] **Crash log link.** With Ceedling 1.1.0 or later running on a platform that supports `gdb`, set `:use_backtrace:` ⇒ `:gdb` in `project.yml` and re-run `test_should_crash`. Its failure message ends with a clickable link to the gdb log file. Revert the setting after.
 - [ ] **Diagnostics don’t go stale.** Introduce a syntax error, run just `test_add_should_ReturnSum` alone from its gutter icon. Confirm the error appears in the Problems panel. Fix the error, then run the whole file (not that same test again). Confirm the Problems panel entry is gone.

@@ -108,7 +108,7 @@ nav:
     - Work With Several Projects: howto/workspace-layouts.md
     - Run the Ceedling You Use: howto/ceedling-installations.md
     - Upgrade Ceedling: howto/upgrade-ceedling.md
-    - Write Parametrized Tests: howto/parametrized-tests.md
+    - Write Parameterized Tests: howto/parametrized-tests.md
     - Find a Crashing Test: howto/crashing-tests.md
   - User Manual:
     - manual/index.md

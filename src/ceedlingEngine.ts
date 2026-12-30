@@ -333,7 +333,7 @@ export class CeedlingEngine {
         );
     }
 
-    // Runs one function, and all its cases if parametrized, via Ceedling's --test-case filter.
+    // Runs one function, and all its cases if parameterized, via Ceedling's --test-case filter.
     // The filter narrows what runs and gets reported. Ceedling still compiles the whole file.
     async runFunction(projectKey: string, file: CeedlingFileNode, fn: CeedlingTestFunction, reporter: RunReporter, token: Cancellation, mode = TEST_MODE): Promise<void> {
         const name = extractTestFunctionName(fn.id);

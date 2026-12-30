@@ -9,7 +9,7 @@
 export type DiscoveryOptions = {
     // A regex alternation, used unescaped as Unity uses `:test_runner` ↳ `:test_prefix`.
     testPrefix: string,
-    // `:unity` ↳ `:use_param_tests`. When false, Unity ignores every parametrization marker.
+    // `:unity` ↳ `:use_param_tests`. When false, Unity ignores every parameterization marker.
     useParamTests: boolean,
 };
 
