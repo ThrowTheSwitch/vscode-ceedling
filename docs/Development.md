@@ -343,13 +343,14 @@ The extension’s user documentation is a versioned website, published apart fro
 
 ### How it’s organized
 
-The site lives at <https://docs.throwtheswitch.org/vscode-ceedling/>. [MkDocs](https://www.mkdocs.org/) builds it with the [Material](https://squidfunk.github.io/mkdocs-material/) theme, in Material’s standard colors. [mike](https://github.com/jimporter/mike) versions it, one version per minor release of the extension, named `x.y.0`. Each patch release, `x.y.z`, redeploys its minor release’s version, so that version always holds the newest documentation across its patch releases. The `latest` alias names the newest minor release, and the site’s root opens it. Every other version shows a banner linking to `latest`.
+The site lives at <https://docs.throwtheswitch.org/vscode-ceedling/>. [MkDocs](https://www.mkdocs.org/) builds it with the [Material](https://squidfunk.github.io/mkdocs-material/) theme, in Material’s standard colors. [mike](https://github.com/jimporter/mike) versions it, one version per minor release of the extension, named `x.y.0`. Each patch release, `x.y.z`, redeploys its minor release’s version, so that version always holds the newest documentation across its patch releases. The `latest` alias names the newest minor release, and the site’s root opens it. Every other version shows a banner linking to `latest`. A coming minor release’s version, published by its prereleases, has a banner that says so.
 
 GitHub Pages serves the repository’s `gh-pages` branch, which only mike writes. The organization’s [`throwtheswitch.github.io`](https://github.com/ThrowTheSwitch/throwtheswitch.github.io) repository owns the `docs.throwtheswitch.org` domain, so this repository’s site appears under it at `/vscode-ceedling/`. This repository needs no CNAME file. The repository’s Pages settings must serve the `gh-pages` branch, which an administrator sets once.
 
 - [`mkdocs.yml`](../mkdocs.yml) holds the site’s configuration: its navigation, link validation, theme features, and Markdown extensions.
 - `docs/mkdocs/` holds the pages, with their images under `assets/images/`. The README keeps its own copy of the main screenshot in `img/`, so the Marketplace listing of every release finds it there. [tests/manual/README.md](../tests/manual/README.md#documentation-screenshots) says how to take the screenshots that come from the manual test projects.
-- [`docs/overrides/main.html`](overrides/main.html) fills Material’s outdated-version banner.
+- [`docs/overrides/main.html`](overrides/main.html) fills Material’s banners: the outdated-version one, and one for prerelease documentation.
+- [`mkdocs.prerelease.yml`](../mkdocs.prerelease.yml) inherits `mkdocs.yml` and swaps the outdated-version banner for the prerelease one.
 - [`docs/requirements.txt`](requirements.txt) pins MkDocs, Material, and mike, at the versions Ceedling’s site last deployed with. Their own dependencies aren’t pinned, as Ceedling’s aren’t.
 
 The release-facing documents stay in the repository: the [Changelog](../CHANGELOG.md), [ReleaseNotes.md](ReleaseNotes.md), [KnownIssues.md](KnownIssues.md), and [BreakingChanges.md](BreakingChanges.md). So do this document and [Architecture.md](Architecture.md). Pages link to each on `master`, so they always show its current text. None of the site’s files ship in the `.vsix`, which [`.vscodeignore`](../.vscodeignore) ensures.
@@ -367,27 +368,37 @@ Pages follow the same prose rules as the rest of the documentation. Each page op
 
 ### Recipes
 
-The documentation recipes run on the host, not in the sidecar, which they refuse. They use a Python virtual environment, `.docsenv/`, which git ignores. It needs Python 3.9 or later. The deploy recipes push with your own Git credentials, which the sidecar lacks.
+The documentation recipes run on the host, not in the sidecar, which they refuse. They use a Python virtual environment, `.docsenv/`, which git ignores. It needs Python 3.9 or later. Run by hand, the deploy recipes push with your own Git credentials, which the sidecar lacks.
 
 | Recipe | Does |
 |---|---|
 | `just docs-install` | Creates `.docsenv/` and installs `docs/requirements.txt` into it |
 | `just docs-build` | Builds the site into `site/`, with `--strict` |
+| `just docs-build-prerelease` | Builds the site as a prerelease publishes it, with the prerelease banner |
 | `just docs-serve` | Serves the working tree’s site at <http://127.0.0.1:8000>, rebuilding as pages change |
 | `just docs-preview` | Serves the deployed versions from the local `gh-pages` branch, with the version selector |
 | `just docs-deploy-latest <version>` | Deploys a release’s documentation as its minor release’s `x.y.0`, moves `latest` to it, and makes the site’s root open `latest` |
 | `just docs-deploy <version>` | Deploys a release’s documentation as its minor release’s `x.y.0`, without moving `latest` |
+| `just docs-deploy-prerelease <version>` | Deploys an unreleased minor release’s documentation as its `x.y.0`, with the prerelease banner and without moving `latest` |
 
 A private `_docs` helper runs each command in `.docsenv/`, and stops when `just docs-install` hasn’t made it yet. Before a deploy, a private `_docs-deployable` helper checks three things:
 - the version is a release’s `x.y.z`, which the deploy turns into its minor release’s `x.y.0`;
 - the working tree has no changes, since mike would publish them under the commit `HEAD` names;
 - `origin` is fetched, since mike fast-forwards the local `gh-pages` from `origin/gh-pages` but never fetches it.
 
-Each deploy then runs `just docs-build`, because mike’s own build isn’t strict. Finally, mike commits the build to the local `gh-pages` and pushes it. `docs-deploy-latest` also runs `mike set-default`, which pushes nothing once `latest` is already the default.
+Each deploy then builds the site with `--strict`, because mike’s own build isn’t strict. Finally, mike commits the build to the local `gh-pages` and pushes it. `docs-deploy-latest` also runs `mike set-default`, which pushes nothing once `latest` is already the default.
 
 ### Deploying
 
-Each release deploys its documentation by hand, as Ceedling does. Run `just docs-deploy-latest <version>` from the release’s tagged commit, once [the release workflow](../.github/workflows/release.yml) has published it. See [Section 9](#9-releases). A patch release, e.g. 2.1.3, replaces its minor release’s 2.1.0 documentation. A `-pre.<N>` prerelease deploys no documentation.
+Release and prerelease tags deploy the documentation, as Ceedling’s do. [`docs_deployment.sh`](../.github/workflows/docs_deployment.sh) decides where each tag’s documentation goes, and [`_deploy-docs.yml`](../.github/workflows/_deploy-docs.yml) runs the matching recipe.
+
+| Tag | Deploys to | Becomes `latest` |
+|---|---|---|
+| A release, e.g. `v2.1.3` | Its minor release’s version, `2.1.0` | Unless a newer minor release is out |
+| An `x.y.0` prerelease of an unreleased minor release, e.g. `v2.2.0-pre.1` | `2.2.0`, with the prerelease banner | No |
+| Any other prerelease, e.g. `v2.1.1-pre.1` | Nothing, so a released minor release keeps its documentation | No |
+
+A release’s documentation deploys once the Marketplace lists the release. A prerelease’s deploys once its GitHub prerelease is out, without waiting for the rehearsal’s approval. If a deploy fails, re-run its job, or run the recipe by hand from the tagged commit.
 
 A minor release’s documentation can be revised without a new release.
 
@@ -397,25 +408,39 @@ A minor release’s documentation can be revised without a new release.
 4. Run `just docs-deploy <version>`, or `just docs-deploy-latest <version>` if it is the newest minor release. Either version of a minor release, e.g. `2.1.0` or `2.1.3`, deploys as `2.1.0`.
 5. Point an annotated `docs-x.y.0` tag at the deployed commit, and push the tag. Each minor release’s tag records the source of its deployed documentation. A later patch release’s deploy moves the source on, so move the tag then too.
 
-Changes to the documentation on the integration branch reach the site with the next release.
+Changes to the documentation on `next_version` reach the site with the next minor release’s first prerelease. Changes on `master` reach it with the next patch release.
 
 ## 9. Releases
 
 GitHub Actions builds and publishes every release from a pushed tag, as Ceedling’s workflows do. The tag names the version, and the workflows publish nothing without one. Between releases, `package.json` holds the next release’s version with a `-dev` suffix, e.g. `2.2.0-dev`, and the workflow stamps the tag’s version over it. A release tag, e.g. `v2.1.0`, publishes to GitHub and to the VS Code Marketplace. A prerelease tag, e.g. `v2.1.0-pre.1`, publishes to GitHub only, with the `.vsix` attached for testers to install by hand. The Marketplace never receives a prerelease, since it refuses any version with a suffix.
 
+### Branches
+
+Two long-lived branches carry all work, as in Ceedling. The kind of release a change belongs to decides which one it starts from.
+
+| Branch | Holds | Tagged with |
+|---|---|---|
+| `master` | The latest release, and its patch releases | Releases, e.g. `v2.1.0` and `v2.1.1` |
+| `next_version` | The next minor or major release | Its prereleases, e.g. `v2.2.0-pre.1` |
+
+- **A patch release** (`2.1.0` → `2.1.1`) fixes the latest release. Branch from `master`, and open the pull request against `master`. Once the release is out, merge `master` into `next_version`, so the next release has the fix too. Keep `next_version`’s own version in `package.json` and `package-lock.json`.
+- **A minor or major release** (`2.1.1` → `2.2.0` or `3.0.0`) adds features or breaks compatibility. Branch from `next_version`, and open the pull request against `next_version`. When the release is ready, merge `next_version` into `master` by pull request.
+
+Delete a topic branch once its pull request merges. The workflows don’t check which branch a tag is on, so check it before pushing the tag.
+
 ### Making a release
 
-A release starts from the commit on `master` that is to ship.
+Every release starts from the commit on `master` that is to ship. CI must be green on it.
 
 1. Rename the Changelog’s `# [Unreleased]` section to `# [x.y.z] — <date>`, and commit. The release fails without this section, since it ties the tag to the release prepared for it.
 2. Tag the commit `vx.y.z`, and push the tag. [`release.yml`](../.github/workflows/release.yml) starts.
 3. Approve the Marketplace job when GitHub asks. The `marketplace` environment requires a maintainer’s approval.
-4. Deploy the release’s documentation with `just docs-deploy-latest <version>`. See [Deploying](#deploying).
-5. On `next_version`, the integration branch, set the next release’s version with `npm version <next>-dev --no-git-tag-version` in `just shell`, e.g. `2.2.0-dev`. Commit `package.json` and `package-lock.json`.
+4. Check that the documentation deployed, which follows the Marketplace job. See [Deploying](#deploying).
+5. After a patch release, merge `master` into `next_version`. After a minor or major release, do the same, then set the next release’s version there with `npm version <next>-dev --no-git-tag-version` in `just shell`, e.g. `2.2.0-dev`. Commit `package.json` and `package-lock.json`.
 
 ### Making a prerelease
 
-A prerelease puts a build in testers’ hands before its release. Tag any commit `vx.y.z-pre.N`, e.g. `v2.1.0-pre.1` on `next_version`, and push the tag. [`prerelease.yml`](../.github/workflows/prerelease.yml) also accepts `-beta.N` and `-alpha.N`. Iterate with `-pre.2` and so on. The Marketplace job still asks for approval, but only rehearses its credential exchange. A broken publishing setup then shows before a release depends on it.
+A prerelease puts a build in testers’ hands before its release. Tag a commit on `next_version` `vx.y.z-pre.N`, e.g. `v2.2.0-pre.1`, and push the tag. [`prerelease.yml`](../.github/workflows/prerelease.yml) also accepts `-beta.N` and `-alpha.N`. Iterate with `-pre.2` and so on. An `x.y.0` prerelease also deploys its documentation, with a banner. See [Deploying](#deploying). The Marketplace job still asks for approval, but only rehearses its credential exchange. A broken publishing setup then shows before a release depends on it.
 
 The prerelease’s notes are its version’s Changelog section, if the release is already prepared. Otherwise they are the `[Unreleased]` section. Without either, GitHub generates them.
 
@@ -425,10 +450,11 @@ Testers install the attached `.vsix` with _Extensions: Install from VSIX…_. Tw
 
 ### The workflows
 
-[`_publish-extension.yml`](../.github/workflows/_publish-extension.yml) does the work for both kinds of tag. `release.yml` and `prerelease.yml` only call it, with `prerelease` set to `false` or `true`. It runs two jobs.
+[`_publish-extension.yml`](../.github/workflows/_publish-extension.yml) does the work for both kinds of tag. `release.yml` and `prerelease.yml` only call it, with `prerelease` set to `false` or `true`. It runs three jobs.
 
 1. **`build-and-release`** writes the release notes first, so a release missing its Changelog section fails before the build or any publishing. It then installs the package, runs the tests, stamps the version, and packages `vscode-ceedling-<version>.vsix`. It publishes the GitHub release or prerelease with the `.vsix` attached, and uploads the `.vsix` as an artifact.
-2. **`publish-marketplace`** runs in the `marketplace` environment, after approval. For a release, it publishes the artifact’s exact `.vsix`. Then it waits for the Marketplace’s public listing to show the version, since `vsce` can report success for an upload the Marketplace never kept ([vscode-vsce#1354](https://github.com/microsoft/vscode-vsce/issues/1354)). For a prerelease, it only rehearses the credential exchange.
+2. **`publish-marketplace`** runs in the `marketplace` environment, after approval. For a release, it publishes the artifact’s exact `.vsix`. Then it waits up to 20 minutes for the Marketplace’s public listing to show the version, since `vsce` can report success for an upload the Marketplace never kept ([vscode-vsce#1354](https://github.com/microsoft/vscode-vsce/issues/1354)). For a prerelease, it only rehearses the credential exchange.
+3. **`deploy-release-docs`** or **`deploy-prerelease-docs`** deploys the documentation site through [`_deploy-docs.yml`](../.github/workflows/_deploy-docs.yml). The first follows the Marketplace job, and the second follows `build-and-release`.
 
 Scripts beside the workflows do the steps that need logic. [`tests/unit/releaseScripts.test.ts`](../tests/unit/releaseScripts.test.ts) runs each one through `bash`, except on Windows.
 
@@ -437,6 +463,7 @@ Scripts beside the workflows do the steps that need logic. [`tests/unit/releaseS
 | `release_notes.sh <tag> <changelog> <output>` | Chooses and writes the release notes. Exits 2 for a release without its section, and 1 for a prerelease without either section |
 | `extract_changelog.sh <version> <changelog> <output>` | Writes one `# [version]` section, without its heading. Lifted from Ceedling unchanged |
 | `stamp_extension_version.sh <tag> <package.json>` | Stamps the tag’s version into `package.json` and `package-lock.json` with `npm version`, then verifies both |
+| `docs_deployment.sh <tag>` | Decides whether a tag deploys the documentation, to which version, and with which recipe. Adapted from Ceedling’s |
 | `rehearse_marketplace_exchange.sh <publisher>` | Makes the credential exchange, then discards the credential |
 
 ### Marketplace credentials
