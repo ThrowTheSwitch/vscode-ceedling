@@ -5,7 +5,7 @@
 import * as child_process from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
-import { CeedlingEngine, type LayoutUpgrade } from '../../src/ceedlingEngine';
+import { CeedlingEngine, type UpgradeNotice } from '../../src/ceedlingEngine';
 import { parseCeedlingVersions } from '../../src/ceedlingOutputParsing';
 import { applicationRelease, capabilitiesOf, type CeedlingCapabilities, type CeedlingFeature } from '../../src/ceedlingVersions';
 import { ceedlingEnvironment } from '../../src/ceedlingProcess';
@@ -21,10 +21,10 @@ type LogCall = { level: string, message: string, at: number };
 
 // An engine for the workspace at /ws. `settings` stays live: a suite changes a setting by
 // assigning to it, as a user editing settings.json would.
-// `upgrades` collects each clobber the engine offers after Ceedling moves a build's layout.
-export function makeEngine(settings: Record<string, unknown>): { engine: CeedlingEngine, logs: LogCall[], upgrades: LayoutUpgrade[] } {
+// `upgrades` collects each clobber the engine offers after an upgrade.
+export function makeEngine(settings: Record<string, unknown>): { engine: CeedlingEngine, logs: LogCall[], upgrades: UpgradeNotice[] } {
     const logs: LogCall[] = [];
-    const upgrades: LayoutUpgrade[] = [];
+    const upgrades: UpgradeNotice[] = [];
     const logger = recordingLog((level, message) => { logs.push({ level, message, at: Date.now() }); });
     const engine = new CeedlingEngine(
         WS,
@@ -34,7 +34,7 @@ export function makeEngine(settings: Record<string, unknown>): { engine: Ceedlin
             settings: () => settingsFrom(settings),
             diagnostics: { set() { }, retain() { }, retainIds() { } },
             bundledMixinPath: path.join(REPO, 'assets/mixins/report-tests-log-factory.yml'),
-            onLayoutUpgrade: (upgrade) => upgrades.push(upgrade),
+            onUpgrade: (upgrade) => upgrades.push(upgrade),
         },
     );
     return { engine, logs, upgrades };

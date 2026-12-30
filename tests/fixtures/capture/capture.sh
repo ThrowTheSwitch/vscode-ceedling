@@ -5,13 +5,13 @@
 #
 # usage: capture.sh <ceedling-version | ceedling.gem> <out-dir> <file>...
 #   <ceedling-version>  a throwtheswitch/madsciencelab-plugins image tag, e.g. 1.2.0
-#   <ceedling.gem>      the absolute path to a Ceedling .gem file, installed over 1.2.1's image
+#   <ceedling.gem>      the absolute path to a Ceedling .gem file, installed over CAPTURE_BASE's image
 #   <out-dir>           receives stdout.txt, stderr.txt, and cppunit_tests_report.xml
 #   <file>...           test files go to test/; .c/.h sources work too (see :paths below)
 # CAPTURE_TASK replaces `test:all`, e.g. `files:test`. CAPTURE_MIXIN, a mixin file's path, applies
 # it too. CAPTURE_VENDOR=1 copies the running Ceedling into vendor/ceedling, so Ceedling hands off
 # to it, as to any other installation. CAPTURE_PRIOR=1, with a gem, first builds the project with
-# 1.2.1, as a project upgraded from it.
+# CAPTURE_BASE, as a project upgraded from it. CAPTURE_BASE is 1.2.1 by default.
 set -euo pipefail
 version=$1; out=$2; shift 2
 here=$(cd "$(dirname "$0")" && pwd)
@@ -23,15 +23,16 @@ mkdir -p "$work/test" "$work/gem" "$out"
 for file in "$@"; do cp "$file" "$work/test/"; done
 mixins=(--mixin /mixins/report-tests-log-factory.yml)
 if [ -n "${CAPTURE_MIXIN:-}" ]; then cp "$CAPTURE_MIXIN" "$work/extra.yml"; mixins+=(--mixin /project/extra.yml); fi
-# A gem installs as root over 1.2.1's Ceedling, which it then replaces unless it is 1.2.1 itself.
+# A gem installs as root over the base's Ceedling, which it then replaces unless it is that release.
+base=${CAPTURE_BASE:-1.2.1}
 image="throwtheswitch/madsciencelab-plugins:$version" setup=":"
 if [[ $version == *.gem ]]; then
     cp "$version" "$work/gem/"
-    image="throwtheswitch/madsciencelab-plugins:1.2.1"
+    image="throwtheswitch/madsciencelab-plugins:$base"
     # Two versions listed, e.g. `ceedling (1.2.2, 1.2.1)`, mean the gem is another one.
     prior=":"
     if [ "${CAPTURE_PRIOR:-}" = 1 ]; then prior="{ ceedling test:all ${mixins[*]} >/dev/null 2>&1 || true; }"; fi
-    setup="$prior && gem install --local --no-document /project/gem/*.gem >/dev/null && { ! gem list ceedling | grep -q , || gem uninstall -x ceedling -v 1.2.1 >/dev/null; }"
+    setup="$prior && gem install --local --no-document /project/gem/*.gem >/dev/null && { ! gem list ceedling | grep -q , || gem uninstall -x ceedling -v $base >/dev/null; }"
 fi
 if [ "${CAPTURE_PRIOR:-}" = 1 ] && [[ $version != *.gem ]]; then echo "error: CAPTURE_PRIOR needs a .gem" >&2; exit 1; fi
 if [ "${CAPTURE_VENDOR:-}" = 1 ]; then

@@ -20,7 +20,7 @@ export type NodeLabels = { prettyTests: boolean, prettyFiles: boolean, hierarchy
 export async function testFileNodes(
     io: EngineIo, project: LoadedProject, files: readonly string[], labels: NodeLabels, source?: string,
 ): Promise<CeedlingFileNode[]> {
-    const options = { testPrefix: project.state.testPrefix, useParamTests: project.state.useParamTests };
+    const options = { testPrefix: project.state.testPrefix, useParamTests: project.state.useParamTests, bracedArguments: project.capabilities.bracedTestArguments };
     const testLabel = labels.prettyTests ? labelRegex(io, () => buildTestLabelRegex(project.state.testPrefix)) : undefined;
     const fileLabel = labels.prettyFiles ? labelRegex(io, () => buildFileLabelRegex(project.state.testFilePrefix, project.state.sourceExtensions)) : undefined;
     // `||`, not `??`: an empty capture, such as a file named only by its prefix, keeps the full text.

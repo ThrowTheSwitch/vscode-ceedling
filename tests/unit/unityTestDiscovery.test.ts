@@ -10,7 +10,9 @@ import { type DiscoveredTest, discoverTests, expandRubyRange, rubyFloatToString 
 // The rest isolate each rule, with expected values taken from real Ceedling or Ruby output.
 
 const fixturesRoot = path.resolve(__dirname, '..', '..', '..', 'tests', 'fixtures');
-const PARAMS_ON = { testPrefix: 'test|spec|should', useParamTests: true };
+const PARAMS_ON = { testPrefix: 'test|spec|should', useParamTests: true, bracedArguments: false };
+// As Ceedling 1.2.4's Unity discovers tests.
+const BRACES_ON = { ...PARAMS_ON, bracedArguments: true };
 
 function readFixture(...segments: string[]): string {
     return fs.readFileSync(path.resolve(fixturesRoot, ...segments), 'utf8');
@@ -26,6 +28,16 @@ function namesIn(source: string, options = PARAMS_ON): string[] {
 }
 
 suite('discoverTests: golden parity with real Ceedling reports', () => {
+    test('ceedling-1.2.4: test_unity_parity.c', async () => {
+        const report = await parseCppUnitReport(readFixture('ceedling-1.2.4', 'cppunit-report-unity-parity.xml'));
+        assert.deepStrictEqual(namesIn(readFixture('source', 'test_unity_parity.c'), BRACES_ON), report.passed.map((t) => t.name.replace(/^test\/test_unity_parity\.c::/, '')));
+    });
+
+    test('ceedling-1.2.4: test_param_literals.c', async () => {
+        const report = await parseCppUnitReport(readFixture('ceedling-1.2.4', 'cppunit-report-param-literals.xml'));
+        assert.deepStrictEqual(namesIn(readFixture('source', 'test_param_literals.c'), BRACES_ON), report.passed.map((t) => t.name.replace(/^test\/test_param_literals\.c::/, '')));
+    });
+
     for (const version of ['ceedling-1.0.0', 'ceedling-1.1.10', 'ceedling-1.2.0', 'ceedling-1.2.2']) {
         test(`${version}: test_unity_parity.c`, async () => {
             const report = await parseCppUnitReport(readFixture(version, 'cppunit-report-unity-parity.xml'));
@@ -103,9 +115,46 @@ suite('discoverTests: TEST_CASE', () => {
             ['test_n(f(1), "a;b{c}")']);
     });
 
+    test('a brace in a character literal belongs to its case', () => {
+        assert.deepStrictEqual(namesIn("TEST_CASE('{')\nvoid test_a(char c)\n{\n}\n"), ["test_a('{')"]);
+    });
+
     test('with parameterized tests disabled, a marked function is one test under its bare name', () => {
         assert.deepStrictEqual(namesIn('TEST_CASE(1)\nTEST_CASE(2)\nvoid test_p(int a) {}\n', { ...PARAMS_ON, useParamTests: false }),
             ['test_p']);
+    });
+});
+
+// From Ceedling 1.2.4, Unity hides braces and `;` in a marker's balanced parentheses, so a compound
+// literal no longer ends the marker's logical line.
+suite('discoverTests: braces in marker arguments', () => {
+    const literal = 'TEST_CASE((Point){1, 2}, 3)\nvoid test_a(Point p, int sum)\n{\n}\n';
+
+    test('a compound literal stays whole in its case', () => {
+        assert.deepStrictEqual(namesIn(literal, BRACES_ON), ['test_a((Point){1, 2}, 3)']);
+    });
+
+    test('before 1.2.4 the brace ends the line, so the function has no cases', () => {
+        assert.deepStrictEqual(namesIn(literal), ['test_a']);
+    });
+
+    test('nested parentheses belong to the arguments', () => {
+        assert.deepStrictEqual(namesIn('TEST_CASE(f((Point){ .x = (1) }, g()), 2)\nvoid test_a(int a, int b) {}\n', BRACES_ON), ['test_a(f((Point){ .x = (1) }, g()), 2)']);
+    });
+
+    test('each marker is hidden on its own, and braces between tests still end a line', () => {
+        const source = 'void helper(void) { }\nTEST_CASE((P){1})\nTEST_CASE((P){2})\nvoid test_a(P p) { }\nTEST_CASE(3)\nvoid test_b(int n) { }\n';
+        assert.deepStrictEqual(namesIn(source, BRACES_ON), ['test_a((P){1})', 'test_a((P){2})', 'test_b(3)']);
+    });
+
+    // As Unity's pattern, which matches only a balanced list.
+    test('a marker whose parentheses never balance hides nothing', () => {
+        assert.deepStrictEqual(namesIn('TEST_CASE((P){1}\nvoid test_a(P p) { }\nvoid test_b(void) { }\n', BRACES_ON), ['test_a', 'test_b']);
+    });
+
+    test("each case's line is its own marker's", () => {
+        const [found] = discoverTests('TEST_CASE((P){1})\n\nTEST_CASE((P){\n  2;\n})\nvoid test_a(P p)\n{\n}\n', BRACES_ON).tests;
+        assert.deepStrictEqual([found.line, ...found.cases.map((c) => c.line)], [5, 0, 2]);
     });
 });
 

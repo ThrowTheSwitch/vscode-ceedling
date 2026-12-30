@@ -2,7 +2,8 @@
 // outcomes one run at a time:
 // - gcovr's report is read when both utilities write one;
 // - counters reset before each request by default, and accumulate when that's turned off;
-// - gcovr leaves out a source above the project directory, outside its report root;
+// - gcovr covers a source above the project directory from 1.2.4, whose report root holds every
+//   source directory, and leaves it out before, when the root was the project directory;
 // - ReportGenerator's report is read when it is the only one, and covers that source at its own path.
 // The second phase overlaps coverage runs with plain runs, discovery, reparses, and clean, some
 // cancelled, and checks that every completed coverage run passes and yields a report.
@@ -10,8 +11,9 @@
 // Images without ReportGenerator (Ceedling 1.0.0's) skip its checks.
 //
 // usage: node coverage.js [seconds=60] [maxInFlight=5] [seed=1]
+import semver from 'semver';
 import { coverageMode } from '../../src/coverageRun';
-import { churn, describeOutcome, fileOf, hasCommand, hits, leftovers, logSummary, main, makeEngine, only, parseArgs, recordingReporter, seeded, stage, token, WS } from './harness';
+import { ceedlingVersion, churn, describeOutcome, fileOf, hasCommand, hits, leftovers, logSummary, main, makeEngine, only, parseArgs, recordingReporter, seeded, stage, token, WS } from './harness';
 
 main('coverage', async (checks) => {
     const { numbers: [seconds, maxInFlight, seed] } = parseArgs([60, 5, 1]);
@@ -48,7 +50,8 @@ main('coverage', async (checks) => {
     await step('C4 function', (r) => engine.runFunction('project', calculator, calculator.functions[0], r, token(), coverageMode('gcov')), [ADD]);
 
     outcome = await step('C5 file whose source is above the project', (r) => engine.runFile('project', clamp, r, token(), coverageMode('gcov')), [CLAMP]);
-    checks.expect(outcome?.kind === 'report' && hits(outcome, 'lib/Clamp.c', 5) === undefined, 'C5: gcovr should leave out lib/Clamp.c');
+    const above = semver.gte(ceedlingVersion(), '1.2.4') ? 1 : undefined;
+    checks.expect(outcome?.kind === 'report' && hits(outcome, `${WS}/lib/Clamp.c`, 5) === above, `C5: gcovr should ${above ? 'cover' : 'leave out'} lib/Clamp.c`);
 
     outcome = await step('C6 project', (r) => engine.runProjectAll('project', project.files, r, token(), coverageMode('gcov')), [ADD, CLAMP]);
     checks.expect(hits(outcome, 'src/Calculator.c', 5) === 1, 'C6: Calculator.c hits');
@@ -85,8 +88,8 @@ main('coverage', async (checks) => {
             for (const [id, result] of reporter.results) checks.expect(result === 'passed', `${kind} ${target.id}: ${id} ${result}`);
             if (kind.startsWith('cover')) {
                 checks.expect(reporter.outcomes.length > 0, `${kind} ${target.id}: no coverage outcome`);
-                // After a clean, a run of only test_clamp.c covers only lib/Clamp.c, which gcovr leaves out,
-                // so its report has no files.
+                // After a clean, a run of only test_clamp.c covers only lib/Clamp.c, which gcovr leaves out
+                // before 1.2.4, so its report has no files.
                 for (const o of reporter.outcomes) checks.expect(o.kind === 'report' || o.message.includes('covers no source files'), `${kind} ${target.id}: ${describeOutcome(o)}`);
             }
         } catch (error) {

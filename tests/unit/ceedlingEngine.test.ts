@@ -3,7 +3,7 @@ import type * as child_process from 'child_process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { CeedlingEngine, type DebugExecutable, fileDiagnosticsId, type LayoutUpgrade } from '../../src/ceedlingEngine';
+import { CeedlingEngine, type DebugExecutable, fileDiagnosticsId, type UpgradeNotice } from '../../src/ceedlingEngine';
 import { coverageMode } from '../../src/coverageRun';
 import { type EngineFileSystem, nodeFileSystem } from '../../src/engineFileSystem';
 import { CeedlingRunner } from '../../src/ceedlingProcess';
@@ -171,7 +171,7 @@ function recordingReporter(): RunReporter & { calls: ReporterCall[], of(kind: st
     };
 }
 
-function makeEngine(world: FakeCeedling, options: { settings?: Record<string, unknown>, logs?: LogCall[], problems?: FakeProblemMatcher, developmentMode?: boolean, folder?: string, platform?: NodeJS.Platform, upgrades?: LayoutUpgrade[] } = {}) {
+function makeEngine(world: FakeCeedling, options: { settings?: Record<string, unknown>, logs?: LogCall[], problems?: FakeProblemMatcher, developmentMode?: boolean, folder?: string, platform?: NodeJS.Platform, upgrades?: UpgradeNotice[] } = {}) {
     const settings = options.settings ?? {};
     const folder = options.folder ?? WS;
     const problems = options.problems ?? new FakeProblemMatcher();
@@ -188,7 +188,7 @@ function makeEngine(world: FakeCeedling, options: { settings?: Record<string, un
             fileSystem: world.fileSystem,
             platform: options.platform ?? 'linux',
             tmpdir: '/tmp',
-            onLayoutUpgrade: (upgrade) => options.upgrades?.push(upgrade),
+            onUpgrade: (upgrade) => options.upgrades?.push(upgrade),
         },
     );
 }
@@ -1361,7 +1361,7 @@ suite('CeedlingEngine after a build layout upgrade', () => {
     test('a build that reports the upgrade offers a clobber once per project', async () => {
         const world = new FakeCeedling();
         world.handlers.push((command) => /^ceedling test:/.test(command) ? { stdout: `${upgraded}\n${upgraded}`, writes: passing(world) } : undefined);
-        const upgrades: LayoutUpgrade[] = [];
+        const upgrades: UpgradeNotice[] = [];
         const logs: LogCall[] = [];
         const { engine, file } = await discovered(world, { upgrades, logs });
         await engine.runFile('default', file, recordingReporter(), token());
@@ -1381,7 +1381,7 @@ suite('CeedlingEngine after a build layout upgrade', () => {
         world.handlers.push((command, cwd) => /^ceedling test:/.test(command)
             ? { [cwd.endsWith('/a') ? 'stdout' : 'stderr']: upgraded, writes: { [`${cwd}/build/artifacts/test/cppunit_tests_report.xml`]: cppunit({ passed: ['test/test_calc.c::test_add'] }) } }
             : undefined);
-        const upgrades: LayoutUpgrade[] = [];
+        const upgrades: UpgradeNotice[] = [];
         const { engine, projects } = await discovered(world, { upgrades, settings: { projects: ['a', 'b'].map((dir) => ({ path: dir, debugLaunchConfig: 'dbg' })) } });
         for (const project of projects) {
             // eslint-disable-next-line no-await-in-loop -- one project after the other, as a run plan does
@@ -1397,7 +1397,7 @@ suite('CeedlingEngine after a build layout upgrade', () => {
         world.handlers.push((command) => /^ceedling test:/.test(command)
             ? new Promise<Reply>((resolve) => setImmediate(() => { cancel.fire(); resolve({ stdout: upgraded, error: true }); }))
             : undefined);
-        const upgrades: LayoutUpgrade[] = [];
+        const upgrades: UpgradeNotice[] = [];
         const { engine, file } = await discovered(world, { upgrades });
         await engine.runFile('default', file, recordingReporter(), cancel);
         assert.deepStrictEqual(upgrades.map((u) => u.projectKey), ['default']);
@@ -1406,22 +1406,37 @@ suite('CeedlingEngine after a build layout upgrade', () => {
     test('a build without the warning offers nothing', async () => {
         const world = new FakeCeedling();
         world.handlers.push((command) => /^ceedling test:/.test(command) ? { stdout: upgraded.replace(/^.*Dependency cache.*$/m, ''), writes: passing(world) } : undefined);
-        const upgrades: LayoutUpgrade[] = [];
+        const upgrades: UpgradeNotice[] = [];
         const { engine, file } = await discovered(world, { upgrades });
         await engine.runFile('default', file, recordingReporter(), token());
         assert.deepStrictEqual(upgrades, []);
+    });
+
+    // From 1.2.4 Ceedling also warns when only its release changed. No layout moved, so the notice
+    // mentions neither one nor coverage, whose counters stayed in place.
+    test('a build that reports only an earlier release offers a clobber too, without naming a layout', async () => {
+        const released = fs.readFileSync(path.resolve(fixturesRoot, 'ceedling-1.2.4', 'test-upgrade-stdout.txt'), 'utf8');
+        const world = coverageWorld();
+        world.handlers.unshift((command) => /^ceedling test:/.test(command) ? { stdout: released, writes: passing(world) } : undefined);
+        const upgrades: UpgradeNotice[] = [];
+        const { engine, file } = await discovered(world, { upgrades });
+        await engine.runFile('default', file, recordingReporter(), token());
+        await engine.runFile('default', file, recordingReporter(), token());
+        assert.deepStrictEqual(upgrades.map((u) => u.projectKey), ['default']);
+        assert.match(upgrades[0].message, /earlier Ceedling.*'default'.*clobber/i);
+        assert.doesNotMatch(upgrades[0].message, /layout|coverage/i);
     });
 
     // Coverage reports read every counter on disk, the old layout's too, unless counters reset first.
     test('the notice says what the old layout does to coverage', async () => {
         const noticeFor = async (world: FakeCeedling, settings: Record<string, unknown> = {}) => {
             world.handlers.unshift((command) => /^ceedling (test|gcov|bullseye):/.test(command) ? { stdout: upgraded, writes: passing(world) } : undefined);
-            const upgrades: LayoutUpgrade[] = [];
+            const upgrades: UpgradeNotice[] = [];
             const { engine, file } = await discovered(world, { upgrades, settings });
             await engine.runFile('default', file, recordingReporter(), token());
             return upgrades[0]?.message ?? 'no notice';
         };
-        assert.doesNotMatch(await noticeFor(new FakeCeedling()), /coverage/i);
+        assert.match(await noticeFor(new FakeCeedling()), /left in the old layout\.$/);
         assert.match(await noticeFor(coverageWorld()), /coverage stays exact/i);
         assert.match(await noticeFor(coverageWorld(), { coverageResetsCounters: false }), /coverage reports also count.*coverageResetsCounters/i);
         assert.match(await noticeFor(bullseyeWorld(undefined, bullseyeConfig({ gcov: true }))), /coverage stays exact/i);

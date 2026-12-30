@@ -23,11 +23,12 @@ import { type BuildOutcome, reportOf, reportResults, transcriptOf } from './buil
 import { buildPath, type Candidates, chooseExecutable, cppunitReportPaths, executablePlace, otherPlaces, ownOrUnclaimed, projectBuildName, TEST_OUTPUT, type TestBuildLayout } from './buildLayout';
 import { buildProjectArgs, DEBUG_VERBOSITY, taskArgs } from './ceedlingCommandLine';
 import {
-    detectLayoutUpgrade,
+    detectUpgrade,
     exceptionOf,
     extractTestFunctionName,
     parseFileListBullets,
     testCaseFilterMatchedExactly,
+    type UpgradeKind,
     withException,
 } from './ceedlingOutputParsing';
 import { buildCommandLine, type Cancellation, type CeedlingResult, CeedlingRunner } from './ceedlingProcess';
@@ -74,15 +75,15 @@ export type EngineDeps = {
     fileSystem?: EngineFileSystem,
     platform?: NodeJS.Platform,
     tmpdir?: string,
-    // Offers a clobber once Ceedling reports a project's build moved to a new layout.
-    onLayoutUpgrade?: (upgrade: LayoutUpgrade) => void,
+    // Offers a clobber once Ceedling reports that an earlier release built a project before.
+    onUpgrade?: (upgrade: UpgradeNotice) => void,
     // Finds the problems in a run's output. Tests stand in their own.
     matchProblems?: typeof matchProblems,
 };
 
-// A project whose build Ceedling moved to a new layout, leaving the old layout's output behind,
-// and the notice that says what that means for it.
-export type LayoutUpgrade = { projectKey: string, message: string };
+// A project an earlier Ceedling release built before, which may leave output this one never uses, and
+// the notice that says what that means for it.
+export type UpgradeNotice = { projectKey: string, message: string };
 
 // What a debug build leaves to debug: the executable's path under Ceedling's test output
 // directory, e.g. `test/test_foo/_t_/test_foo.out`, its whole path, and whether none exists there,
@@ -150,7 +151,7 @@ export class CeedlingEngine {
     // One offer per project per session. Ceedling warns for each cache it sets aside, so a later
     // coverage build warns again for its plugin's cache.
     private readonly offeredClobbers = new Set<string>();
-    private readonly onLayoutUpgrade: (upgrade: LayoutUpgrade) => void;
+    private readonly onUpgrade: (upgrade: UpgradeNotice) => void;
 
     // `folderPath` is the workspace folder's. Its settings and default project live there.
     constructor(
@@ -168,7 +169,7 @@ export class CeedlingEngine {
         this.platform = deps.platform ?? process.platform;
         this.paths = pathsFor(this.platform);
         this.tmpdir = deps.tmpdir ?? os.tmpdir();
-        this.onLayoutUpgrade = deps.onLayoutUpgrade ?? (() => { /* nobody to offer a clobber to */ });
+        this.onUpgrade = deps.onUpgrade ?? (() => { /* nobody to offer a clobber to */ });
         this.io = { fs: this.fs, reads: new Limiter(MAX_CONCURRENT_READS), paths: this.paths, platform: this.platform, log: logger };
     }
 
@@ -583,13 +584,21 @@ export class CeedlingEngine {
         }
     }
 
-    // Offers one clobber per project, with a notice of what the old layout does to coverage. Reports
-    // read every counter on disk, so the old layout's count unless a reset clears them first.
-    private offerClobber(project: LoadedProject): void {
+    // Offers one clobber per project.
+    private offerClobber(project: LoadedProject, upgrade: UpgradeKind): void {
         if (this.offeredClobbers.has(project.key)) {
             return;
         }
         this.offeredClobbers.add(project.key);
+        const message = upgrade === 'layout' ? this.layoutNotice(project) :
+            `An earlier Ceedling release built project '${project.key}' before. Clobber to remove any build output this release no longer uses.`;
+        this.logger.warn(message);
+        this.onUpgrade({ projectKey: project.key, message });
+    }
+
+    // What a moved layout leaves behind, and what that does to coverage. Reports read every counter
+    // on disk, so the old layout's count unless a reset clears them first.
+    private layoutNotice(project: LoadedProject): string {
         const lead = `Ceedling changed where project '${project.key}' builds its tests. Clobber to remove the output left in the old layout.`;
         // Only gcov's counters sit in the build tree. Bullseye's coverage file counts what its builds
         // run, and the old layout's never run again.
@@ -597,9 +606,7 @@ export class CeedlingEngine {
         const coverage = !counted ? undefined : this.resetsCounters()
             ? 'Coverage stays exact meanwhile, since its counters reset before each coverage run.'
             : 'Until then, coverage reports also count the old layout\'s counters, since ceedlingExplorer.coverageResetsCounters is off.';
-        const message = coverage === undefined ? lead : `${lead} ${coverage}`;
-        this.logger.warn(message);
-        this.onLayoutUpgrade({ projectKey: project.key, message });
+        return coverage === undefined ? lead : `${lead} ${coverage}`;
     }
 
     private warnIfNonDefaultReportFilename(projectKey: string, reportFilename: string): void {
@@ -683,8 +690,9 @@ export class CeedlingEngine {
         const runArgs = project.capabilities.forceTestRerun ? [...args, '--force-test-rerun'] : args;
         const result = await this.ceedling(runArgs, { project, verbose: true, cancellation: token });
         // Ceedling warns as a build starts, and a stopped build still rewrites its cache.
-        if (detectLayoutUpgrade(result.stdout) || detectLayoutUpgrade(result.stderr)) {
-            this.offerClobber(project);
+        const upgrade = detectUpgrade(`${result.stdout}\n${result.stderr}`);
+        if (upgrade !== undefined) {
+            this.offerClobber(project, upgrade);
         }
         if (result.cancelled || token.isCancellationRequested) {
             return { cancelled: true };

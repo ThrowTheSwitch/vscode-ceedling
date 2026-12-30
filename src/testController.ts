@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import path from 'path';
 import util from 'util';
 import vscode from 'vscode';
-import { CeedlingEngine, type LayoutUpgrade } from './ceedlingEngine';
+import { CeedlingEngine, type UpgradeNotice } from './ceedlingEngine';
 import { type CoveragePlugin } from './coveragePlugins';
 import { coverageMode } from './coverageRun';
 import { loadFailureMessage } from './ceedlingProjectConfig';
@@ -24,7 +24,7 @@ import { Debouncer, settingsChangeEffects, type SourceEvent, sourceEventEffect, 
 const DEBUG_REQUEST_KEY = '__ceedlingDebugRequest';
 // How long typing pauses before an unsaved test file is reparsed.
 const EDIT_REPARSE_DELAY_MS = 400;
-// The action offered once Ceedling moves a project's build to a new layout.
+// The action offered once Ceedling reports an earlier release built a project.
 const CLOBBER_ACTION = 'Clobber';
 
 // One result a run reported to the Testing view, for the integration tests. VS Code's API can't
@@ -87,7 +87,7 @@ export class CeedlingTestController {
             settings: () => vscode.workspace.getConfiguration('ceedlingExplorer', workspaceFolder.uri),
             diagnostics: this.problems,
             bundledMixinPath: path.join(extensionPath, 'assets', 'mixins', 'report-tests-log-factory.yml'),
-            onLayoutUpgrade: (upgrade) => { this.offerClobber(upgrade).catch((e) => this.logger.error(`offerClobber: ${util.format(e)}`)); },
+            onUpgrade: (upgrade) => { this.offerClobber(upgrade).catch((e) => this.logger.error(`offerClobber: ${util.format(e)}`)); },
         });
         this.discovery = new SingleFlight(() => this.discover());
 
@@ -134,10 +134,10 @@ export class CeedlingTestController {
         await this.runTask('Clobber', (token) => this.engine.clobber(token));
     }
 
-    // The old layout's output stays until a clobber, which the notice offers for that project alone.
+    // The earlier release's output stays until a clobber, which the notice offers for that project alone.
     // The notice shows mid-run, so the clobber waits for every run and debug session under way.
     // Otherwise their later builds would start over, or a debugger lose its executable.
-    private async offerClobber(upgrade: LayoutUpgrade): Promise<void> {
+    private async offerClobber(upgrade: UpgradeNotice): Promise<void> {
         // Disposal cancels runs, and a cancelled build still reports Ceedling's warning.
         if (this.disposed) {
             return;
