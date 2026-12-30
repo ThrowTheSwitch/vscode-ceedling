@@ -16,7 +16,11 @@ This guide takes a typical Ceedling project from opening it in VS Code to runnin
 4. **Run a test.** Choose the run button beside a test function. Its result appears beside it, and a failure shows its message at the failing line in the editor.
 5. **Run them all.** Choose _Run Tests_ at the top of the view, to run every test file.
 
-The editor’s gutter shows run and debug buttons beside each test function too.
+The _Testing_ view then lists each test with its result. Here one test passed, one failed, and one was ignored. The failure’s message also shows in the editor, at its line.
+
+![The Testing view with each test's result, beside a failed test's message in the editor](../assets/images/testResultsOverview.png)
+
+The editor’s gutter has an icon beside each test function too. Choose it to run the test, or right-click it to debug instead.
 
 ## When no tests appear
 

@@ -61,6 +61,10 @@ void test_ProductIsPositive(int a, int b)
 
 The view lists four cases, `1, 3`, `1, 4`, `2, 3`, and `2, 4`.
 
+A test file can mix the markers. This one has a function with two `TEST_CASE()` markers and another with a `TEST_MATRIX()`. The _Testing_ view lists each function’s cases beneath it, each with its own result.
+
+![Parameterized test functions in the editor, with their cases in the Testing view](../assets/images/parameterizedCases.png)
+
 ## Running cases
 
 A case runs with all the other cases of its function, since Ceedling selects tests by function. Every case still reports its own result, and a failed case shows its message at its marker. Debugging a case debugs its whole test file. [Running Tests][running] explains both.

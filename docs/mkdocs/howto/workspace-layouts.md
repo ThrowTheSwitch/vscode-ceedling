@@ -53,6 +53,10 @@ The three projects take their mixins three ways.
 
 A multi-root workspace lists each folder’s projects under an entry of its own. By default, each entry shows its workspace folder name followed by `/`, e.g. `firmware/`. A folder holding a single project with a `name` setting or a Ceedling project name shows the project’s label instead, as [Project labels][project-labels] explains. Each folder reads its own `.vscode/settings.json`, so each can describe its projects differently.
 
+This workspace shows each kind of label. `firmware/` and `monorepo/` are workspace folder names. `Q-36` is the Ceedling project name of the one project in its folder. The projects beneath `monorepo/` have labels of their own.
+
+![A multi-root workspace's entries in the Testing view](../assets/images/projectLabels.png){ width="390" }
+
 <!-- example: workspace layout-multi-root -->
 
 ```json

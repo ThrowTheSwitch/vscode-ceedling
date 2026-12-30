@@ -22,6 +22,10 @@ The `gcc` preset reads the warnings and errors GCC and Clang report, and the GNU
 
 The next failed build’s errors and warnings then appear at their lines. Each build replaces the problems the last build of the same file or project reported, so a fixed error clears with the next build.
 
+Here a missing semicolon shows at its line in the editor, and in the _Problems_ panel.
+
+![A compiler error at its line in the editor and in the Problems panel](../assets/images/compilerErrorProblems.png){ width="540" }
+
 Ceedling shows a compiler’s output only when the compiler fails. A file that compiles with warnings and no errors therefore shows no problems, at Ceedling’s default verbosity. The macOS linker’s `Undefined symbols` errors don’t match the preset either, since they name no file and line.
 
 ## Add GCC’s notes
