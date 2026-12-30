@@ -1,0 +1,7 @@
+{
+  "ceedlingExplorer.projects": [
+    { "path": "app", "name": "Application" },
+    { "path": "bootloader", "name": "Bootloader" },
+    { "path": "tools/codec" }
+  ]
+}

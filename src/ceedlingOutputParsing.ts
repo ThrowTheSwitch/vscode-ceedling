@@ -1,124 +1,126 @@
-// Pure, `vscode`-free parsing helpers for Ceedling's stdout and test source text. Kept free of
-// any `vscode`/`child_process`/`fs` dependency so they can be unit-tested directly in plain Node
-// (see tests/unit/ceedlingOutputParsing.test.ts), without a real VS Code Extension Host.
+// Parsing for Ceedling's console output, its report names, and the Testing view's pretty labels.
+// It has no `vscode`, `child_process`, or `fs` dependency, so it is unit-tested in plain Node.
 
-// Parses the bullet-pointed file list from `ceedling files:test` stdout.
-// Confirmed empirically against real Ceedling output: 1.0.0 emits a "-" bullet, 1.1.0 emits a
-// "*" bullet. "•" is kept defensively - never actually observed by us, but an earlier version of
-// this code assumed Ceedling's loginator.rb used it, so we keep accepting it in case some other
-// release does.
-// Normalizes CRLF/CR to LF before splitting - confirmed via a real Windows GitHub Actions runner
-// that without this, every line here ends up with a trailing "\r" that "." (which excludes line
-// terminators) can never consume, so "(.*)$" can never match and every line is silently dropped.
-// This isn't just a checkout-line-ending artifact: Ceedling running natively on Windows plausibly
-// emits CRLF in its own stdout too.
+// Output's lines, whichever line endings it uses: LF, CRLF, or a lone CR. Otherwise a trailing
+// "\r" on every line defeats a line pattern, as it did on a real Windows runner.
+export function outputLines(output: string): string[] {
+    return output.split(/\r\n?|\n/);
+}
+
+// The files listed in `ceedling files:test` stdout, one per bullet line. Ceedling 1.0.0 bullets
+// with "-", 1.1.0 and later with "*". "•" is accepted as well.
 export function parseFileListBullets(stdout: string): string[] {
-    return stdout.replace(/\r\n?/g, '\n').split('\n')
-        .map((value: string) => /^\s*[-•*]\s+(.*)$/.exec(value))
-        .filter((match: RegExpExecArray | null): match is RegExpExecArray => match !== null)
-        .map((match: RegExpExecArray) => match[1].trim());
+    return outputLines(stdout)
+        .map((line) => /^\s*[-•*]\s+(.*)$/.exec(line))
+        .filter((match): match is RegExpExecArray => match !== null)
+        .map((match) => (match[1] ?? '').trim());
 }
 
-// Extracts the version string from `ceedling version` stdout (e.g. "1.0.0" or, for a dev build,
-// "1.1.0-5bbbc8f"). Returns undefined - rather than logging or defaulting - if no match is found;
-// callers decide how to handle that.
-export function parseCeedlingVersionString(stdout: string): string | undefined {
-    const regex = new RegExp('^\\s*Ceedling\\s*(?:::|=>)\\s*(.*)(?:\\n)*$', 'gm');
-    const match = regex.exec(stdout);
-    return match ? match[1].trim() : undefined;
+// The Ceedling builds `ceedling version` reports, e.g. "1.0.0" or a build's "1.1.0-5bbbc8f".
+// `application` runs the project. `launcher`, the Ceedling that `ceedling` starts, appears only when
+// it hands off to another installation, e.g. one vendored in the project's `vendor/ceedling` or
+// named by WHICH_CEEDLING. Even a copy of the same build counts as another.
+export type ReportedCeedling = { application: string, launcher?: string };
+
+// undefined when stdout names no application. The caller decides what that means.
+export function parseCeedlingVersions(stdout: string): ReportedCeedling | undefined {
+    const line = (label: string) => new RegExp(`^\\s*Ceedling${label}\\s*(?:::|=>)\\s*(.*)$`, 'm').exec(stdout)?.[1]?.trim();
+    const launcher = line(' Launcher');
+    // Without a launcher line, the plain `Ceedling =>` line names the application.
+    const application = launcher === undefined ? line('') : line(' App');
+    if (application === undefined) {
+        return undefined;
+    }
+    return launcher === undefined ? { application } : { application, launcher };
 }
 
-// Both the test-function regex and the parametrized-case expansion need the same alternation of
-// configured TEST_CASE/TEST_RANGE macro aliases; build it once here instead of independently.
-export function joinMacroAliases(testCaseAliases: string[], testRangeAliases: string[]): string {
-    return [...testCaseAliases, ...testRangeAliases].join('|');
+// Captures a test file's pretty label: its name after the configured prefix, without directory or
+// any of the project's source extensions, which Ceedling collects test files with. The prefix must
+// begin the file's name, after either path separator. Prefix and extensions are literal, as
+// Ceedling reads them. With no extension, nothing matches.
+export function buildFileLabelRegex(filePrefix: string, sourceExtensions: readonly string[]): RegExp {
+    const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const extensions = sourceExtensions.length === 0 ? '(?!)' : `(?:${sourceExtensions.map(literal).join('|')})`;
+    return new RegExp(`(?:^|[\\\\/])${literal(filePrefix)}(.*)${extensions}$`, 'i');
 }
 
-// Builds the regex that finds each test function in a test file's source, capturing any
-// preceding block of TEST_CASE(...)/TEST_RANGE(...) macro lines as group 1, the function name as
-// group 2, and its argument list as group 3.
-export function buildTestFunctionRegex(testPrefix: string, testCaseAliases: string[], testRangeAliases: string[]): RegExp {
-    const macroAliases = joinMacroAliases(testCaseAliases, testRangeAliases);
-    return new RegExp(
-        `^((?:\\s*(?:${macroAliases})\\s*\\(.*?\\)\\s*)*)\\s*void\\s+((?:${testPrefix})(?:.*\\\\\\s+)*.*)\\s*\\(\\s*(.*)\\s*\\)`,
-        'gm'
-    );
-}
-
-// Expands a captured TEST_CASE/TEST_RANGE macro-block token string (group 1 from
-// buildTestFunctionRegex's match) into a list of parameter sets - one per TEST_CASE, or one per
-// value in a TEST_RANGE's [start, end, increment]. Empty array if the test isn't parametrized.
-export function expandParametrizedTestCases(
-    testCasesToken: string, testCaseAliases: string[], testRangeAliases: string[]
-): Array<{ args: string, line: number }> {
-    const macroAliases = joinMacroAliases(testCaseAliases, testRangeAliases);
-    const regex = new RegExp(`\\s*(${macroAliases})\\s*\\((.*)\\)\\s*$`, 'gm');
-    return [...testCasesToken.matchAll(regex)]
-        .flatMap((x: any, i: number) => {
-            if (testCaseAliases.includes(x[1])) {
-                return [{ args: x[2], line: i }]
-            } else {
-                return [...x[2].matchAll(/\[\s*(-?\d+.?\d*),\s*(-?\d+.?\d*),\s*(-?\d+.?\d*)\s*\]/gm)]
-                    .map((y) => [parseFloat(y[1]), parseFloat(y[2]), parseFloat(y[3])])
-                    .map(([start, end, inc]) => Array.from({ length: (end - start) / inc + 1 }, (_, j) => start + j * inc))
-                    // Seed the accumulator with a single empty combination so a lone range
-                    // clause still reduces into an array of arrays (fixes issue #3's
-                    // "a.join is not a function" crash when reduce() short-circuits on a
-                    // single-element input).
-                    .reduce((acc: any, y) => acc.flatMap((u: any) => y.map((v: any) => [u, v].flat())), [[]])
-                    .map((y: any) => { return { args: y.join(', '), line: i } })
-            }
-        });
-}
-
-// Strips backslash-newline continuations from a multi-line function signature (group 2 from
-// buildTestFunctionRegex's match).
-export function normalizeMultilineFunctionName(functionName: string): string {
-    return functionName.replace(/\\\s*/g, '');
-}
-
-// Builds the regex used to strip a configured test-file prefix (e.g. "test_") from a file path
-// for pretty labels, capturing the remainder.
-export function buildFileLabelRegex(filePrefix: string): RegExp {
-    return new RegExp(`.*\/${filePrefix}(.*).c`, 'i');
-}
-
-// Builds the regex used to strip a configured test-function prefix (e.g. "test|spec|should")
-// from a function name for pretty labels, capturing the remainder.
+// Captures a test function's pretty label: its name after the configured prefix (a regex
+// alternation such as "test|spec|should") and any underscores following it.
 export function buildTestLabelRegex(testPrefix: string): RegExp {
-    return new RegExp(`(?:${testPrefix})_*(.*)`);
+    return new RegExp(`^(?:${testPrefix})_*(.*)`);
 }
 
-// Extracts the bare function name from an XML report's Test Name field, e.g.
-// "test/foo.c::test_add_should_ReturnSum" -> "test_add_should_ReturnSum", and
-// "test/foo.c::test_add_ParameterizedCases(2, 3, 5)" -> "test_add_ParameterizedCases".
+// The function name within a reported test name, without its file or parameterized arguments:
+// "test/foo.c::test_add(2, 3)" gives "test_add". The file ends at the first `::`, since a case's
+// arguments may contain one, e.g. a string.
 export function extractTestFunctionName(reportedName: string): string {
-    const afterFile = reportedName.includes('::') ? reportedName.split('::').pop()! : reportedName;
+    const separator = reportedName.indexOf('::');
+    const afterFile = separator === -1 ? reportedName : reportedName.slice(separator + 2);
     const parenIndex = afterFile.indexOf('(');
     return parenIndex === -1 ? afterFile : afterFile.slice(0, parenIndex);
 }
 
-// Ceedling's --test-case filter is a substring match, not an exact one. A short function name
-// can accidentally also match a longer, unrelated function name that contains it as a prefix.
-// Given the function name that was requested and every test name Ceedling actually reported,
-// returns true only when every reported test genuinely belongs to the requested function.
-// Multiple reported tests are expected and fine when the requested function is parametrized -
-// this checks the function name each belongs to, not how many there are.
+// Whether a --test-case run reported only the requested function. Ceedling's filter is a
+// substring match, so `test_add` also selects `test_add_more`. Several reported names are fine
+// when they are one parameterized function's cases.
 export function testCaseFilterMatchedExactly(requestedFunctionName: string, reportedNames: string[]): boolean {
     return reportedNames.every((name) => extractTestFunctionName(name) === requestedFunctionName);
 }
 
-// Ceedling 1.1.0+'s :use_backtrace: :gdb writes a per-test-case gdb transcript to a log file and
-// references its path, relative to the project directory, in parentheses at the end of a crashed
-// test's failure message. Splits the message into the text before that reference and the
-// referenced path, so a caller with the project's absolute path can turn it into a clickable
-// link. Returns the whole message unchanged with no logPath when there's no such reference -
-// including all Ceedling 1.0.0 output, which never emits this pattern (1.0.0's backtrace
-// generator embeds the filtered gdb text directly in the message, with no separate log file).
+// Splits a crash message from Ceedling 1.1.0+'s `:use_backtrace: :gdb` into its text and the gdb
+// log path ending Ceedling's own message, in parentheses and relative to the project directory. A
+// caller turns that path into a link. A run's transcript may follow the message after a blank
+// line, and may name the log again, so the first reference ending a paragraph counts. A message
+// without one, including all Ceedling 1.0.0 output, comes back whole. That version embeds the gdb
+// text in the message instead of writing a log.
 export function extractGdbLogReference(message: string): { text: string, logPath: string | undefined } {
-    const match = message.match(/\n?\(([^()\n]+\.gdb\.log)\)\s*$/);
-    if (!match || match.index === undefined) {
+    const match = /\n?\(([^()\n]+\.gdb\.log)\)[ \t]*(?=\n\n|\s*$)/.exec(message);
+    if (match === null) {
         return { text: message, logPath: undefined };
     }
-    return { text: message.slice(0, match.index), logPath: match[1] };
+    const rest = message.slice(match.index + match[0].length);
+    return { text: message.slice(0, match.index) + (rest.trim() === '' ? '' : rest), logPath: match[1] };
+}
+
+// Why Ceedling stopped, from its console output: the EXCEPTION line and whatever output it carries,
+// such as a compiler's errors, up to the closing "could not complete operations" line. A decorated
+// console leads the line with an emoji, which is dropped. undefined when Ceedling raised none.
+export function extractCeedlingException(output: string): string | undefined {
+    const lines = outputLines(output);
+    const start = lines.findIndex((line) => /^[^\w\s]*\s*EXCEPTION:/.test(line));
+    if (start < 0) {
+        return undefined;
+    }
+    const closing = lines.findIndex((line, i) => i > start && /^[^\w\s]*\s*Ceedling could not complete operations/.test(line));
+    const block = lines.slice(start, closing < 0 ? undefined : closing);
+    block[0] = (block[0] ?? '').replace(/^[^\w\s]*\s*/, '');
+    return block.join('\n').trimEnd();
+}
+
+// What an upgrade changed: where builds go, or only the release.
+export type UpgradeKind = 'layout' | 'release';
+
+// Ceedling's warning that an earlier release wrote its dependency cache, as on the first build
+// after an upgrade from 1.2.0 or later. Output the new release doesn't use stays until a clobber,
+// which the warning advises. It names the build layout where that moved, as 1.2.2 and 1.2.3 moved
+// it. From 1.2.4 Ceedling also warns where it didn't. The key words, all on one line in any case,
+// identify it, so a reworded or decorated warning, or one naming another cache, still counts.
+const UPGRADE_WORDS = [/dependency cache/i, /\bearlier\b/i, /\bclobber\b/i];
+
+export function detectUpgrade(output: string): UpgradeKind | undefined {
+    const warnings = outputLines(output).filter((line) => UPGRADE_WORDS.every((word) => word.test(line)));
+    if (warnings.length === 0) {
+        return undefined;
+    }
+    return warnings.some((line) => /build layout/i.test(line)) ? 'layout' : 'release';
+}
+
+// Ceedling's own exception, from whichever stream carried it.
+export function exceptionOf(output: { stdout: string, stderr: string }): string | undefined {
+    return extractCeedlingException(output.stderr) ?? extractCeedlingException(output.stdout);
+}
+
+// A message with Ceedling's exception, if it gave one, on a line of its own after the message's advice.
+export function withException(message: string, exception: string | undefined): string {
+    return exception === undefined ? message : `${message}\n${exception}`;
 }

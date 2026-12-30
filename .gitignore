@@ -1,8 +1,19 @@
 node_modules/
 out/
+out-test/
+/coverage/
+out-validate/
 .vscode-test/
 **/*.vsix
-tests/manual/build/
+tests/manual/**/build/
 
 # macOS junk
 .DS_Store
+
+# The documentation site's venv and build (just docs-install, just docs-build)
+.docsenv/
+site/
+
+# Stryker's mutation reports and incremental results (just mutate), and its sandboxes
+reports/
+.stryker-tmp/

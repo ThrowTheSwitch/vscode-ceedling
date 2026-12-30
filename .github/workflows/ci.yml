@@ -4,11 +4,16 @@ on:
   push:
     branches:
       - master
+      - next_version
+  # Every pull request, whatever its base. Stacked PRs target one another's branches, not only
+  # master or next_version, and each still needs its own CI run.
   pull_request:
-    branches:
-      - master
   # Allows a manual run from the Actions tab.
   workflow_dispatch:
+
+# CI only reads the repository. Its token can't push, tag, or release, whatever a step runs.
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -38,3 +43,48 @@ jobs:
     - name: Run the tests
       if: runner.os != 'Linux'
       run: npm test
+
+    # Lint and coverage report findings without failing the job, on one OS only. setup-node's
+    # eslint-stylish problem matcher turns ESLint's output into annotations on the PR diff.
+    - name: Lint
+      if: runner.os == 'Linux'
+      continue-on-error: true
+      run: npm run lint
+
+    # The coverage table goes to the job summary. The full HTML report is a downloadable artifact.
+    - name: Coverage
+      if: runner.os == 'Linux'
+      # bash, so pipefail keeps a failed run from hiding behind tee.
+      shell: bash
+      run: |
+        npm run -s test:coverage | tee coverage-console.txt
+        {
+          echo '## Unit test coverage'
+          echo '```'
+          sed -n '/^-----/,$p' coverage-console.txt
+          echo '```'
+        } >> "$GITHUB_STEP_SUMMARY"
+
+    - name: Upload coverage report
+      if: runner.os == 'Linux'
+      uses: actions/upload-artifact@v7
+      with:
+        name: coverage-report
+        path: coverage/
+
+  # The documentation site, built as `just docs-build` builds it. Deploys stay manual.
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v7
+
+    # A venv, as `just docs-install` makes, since Ubuntu's Python refuses system-wide pip installs.
+    - name: Install the documentation tools
+      run: |
+        python3 -m venv .docsenv
+        .docsenv/bin/pip install -q -r docs/requirements.txt
+
+    # --strict fails the build on any warning, such as a broken link or a missing image.
+    - name: Build the documentation site
+      run: .docsenv/bin/mkdocs build --strict

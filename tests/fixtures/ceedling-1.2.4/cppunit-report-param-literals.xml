@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<TestRun name="Capture">
+  <FailedTests/>
+  <SuccessfulTests>
+    <Test id="1">
+      <Name>test/test_param_literals.c::test_compound_literals((Point){1, 2}, 3)</Name>
+    </Test>
+    <Test id="2">
+      <Name>test/test_param_literals.c::test_compound_literals((Point){ .x = 4, .y = (5) }, 9)</Name>
+    </Test>
+    <Test id="3">
+      <Name>test/test_param_literals.c::test_array_literal((int[]){1, 2, 3}, 6 / 2)</Name>
+    </Test>
+    <Test id="4">
+      <Name>test/test_param_literals.c::test_after_literals(1)</Name>
+    </Test>
+    <Test id="5">
+      <Name>test/test_param_literals.c::test_after_literals(2)</Name>
+    </Test>
+    <Test id="6">
+      <Name>test/test_param_literals.c::test_after_literals(7)</Name>
+    </Test>
+  </SuccessfulTests>
+  <IgnoredTests/>
+  <Statistics>
+    <Tests>6</Tests>
+    <Ignores>0</Ignores>
+    <FailuresTotal>0</FailuresTotal>
+    <Errors>0</Errors>
+    <Failures>0</Failures>
+  </Statistics>
+</TestRun>
