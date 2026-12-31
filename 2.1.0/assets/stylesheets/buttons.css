@@ -1,0 +1,24 @@
+/*
+ Button Row
+ ==========
+ Lays a paragraph of .md-button links out side by side, evenly spaced if they must wrap.
+
+ Usage:  [One][one]{ .md-button } [Two][two]{ .md-button }
+         { .button-row }
+ */
+
+.md-typeset .button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem;
+}
+
+/* On a phone, the buttons share the width, and slimmer padding keeps two on one line. */
+@media screen and (max-width: 44.9375em) {
+  .md-typeset .button-row .md-button {
+    flex: 1 1 auto;
+    padding-inline: .8em;
+    text-align: center;
+    white-space: nowrap;
+  }
+}
