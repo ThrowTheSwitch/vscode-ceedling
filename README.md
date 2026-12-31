@@ -10,7 +10,7 @@ This Visual Studio Code [extension][marketplace] runs your [Ceedling] test suite
 
 [Ceedling]: https://github.com/ThrowTheSwitch/Ceedling
 [marketplace]: https://marketplace.visualstudio.com/items?itemName=throw-the-switch.vscode-ceedling
-[docs]: https://docs.throwtheswitch.org/vscode-ceedling/latest/
+[docs]: https://docs.throwtheswitch.org/vscode-ceedling/
 
 ## Supporting this work
 
@@ -19,11 +19,13 @@ Ceedling and its complementary [ThrowTheSwitch] pieces and parts are and always 
 🙏🏻 **[Please consider supporting Ceedling and this extension as a Github Sponsor][tts-sponsor]**
 
 💼 **_[Ceedling Suite][ceedling-suite]_** is a growing collection of paid products and services built around Ceedling to help you do even more.
-**_[Ceedling Assist][ceedling-assist]_** for support contracts and training is now available.
+* **_[Ceedling Assist][ceedling-assist]_** for support contracts and training.
+* **_[Ceedling Certified][ceedling-certified]_** includes tools and documentation for your code testing qualification efforts.
 
 [ThrowTheSwitch]: https://github.com/ThrowTheSwitch
 [ceedling-suite]: https://www.thingamabyte.com/ceedling
 [ceedling-assist]: https://www.thingamabyte.com/ceedlingassist
+[ceedling-certified]: https://www.thingamabyte.com/ceedlingcertified
 [tts-sponsor]: https://github.com/sponsors/ThrowTheSwitch
 
 # Features
@@ -39,9 +41,9 @@ The extension brings your Ceedling tests into VS Code’s own testing tools.
 * Keeps the test list current as you edit, add, or remove tests.
 * Reports compiler and linker problems in the editor and the _Problems_ panel, when configured.
 
-<table>
+<table style="font-size: 14px;">
   <thead>
-    <tr><th colspan="2"><strong>⭐️ New in 2.1.x</strong></th></tr>
+    <tr><th colspan="2" align="left"><strong>⭐️ New in 2.1.x</strong></th></tr>
   </thead>
   <tbody>
     <tr>
@@ -72,7 +74,10 @@ The extension brings your Ceedling tests into VS Code’s own testing tools.
 
 # Requirements
 
-The extension needs VS Code 1.88.0 or later and Ceedling 1.0.0 or later. Ceedling 1.0.0 through 1.2.4 are supported. [Getting Started][getting-started] lists what code coverage and debugging need too.
+* VS Code 1.88.0 or later.
+* Ceedling versions 1.0.0 through 1.2.4 are supported. 
+
+[Getting Started][getting-started] lists what code coverage and debugging need too.
 
 # Quick start
 
@@ -95,15 +100,35 @@ Most projects need no configuration at all.
 # Documentation
 
 ## Searchable site
-The searchable documentation site covers using the extension, troubleshooting, and links to the project’s history tracking.
+The [searchable documentation site][docs] covers using the extension, troubleshooting, and more.
 
-| Page | Covers |
-|---|---|
-| [How-To][howto] | Step-by-step guides for common needs, each ending with a complete example |
-| [User Manual][manual] | How each feature works, from running tests to code coverage, debugging, and problem matching |
-| [Configuration][configuration] | Every setting, with its default, plus mixins and commands |
-| [Troubleshooting][troubleshooting] | Common symptoms and messages, with their causes and fixes |
-| [Reference][reference] | Every setting and command at a glance, each linking to its full entry |
+<table style="font-size: 14px;">
+  <thead>
+    <tr><th align="left">Page</th><th align="left">Topics</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><a href="https://docs.throwtheswitch.org/vscode-ceedling/latest/howto/">How-To</a></td>
+      <td>Step-by-step guides for common needs, each ending with a complete example.</td>
+    </tr>
+    <tr>
+      <td><a href="https://docs.throwtheswitch.org/vscode-ceedling/latest/manual/">User Manual</a></td>
+      <td>How each feature works from running tests to code coverage, debugging, and problem matching.</td>
+    </tr>
+    <tr>
+      <td><a href="https://docs.throwtheswitch.org/vscode-ceedling/latest/manual/configuration/">Configuration</a></td>
+      <td>Every setting, with its default, plus mixins and commands.</td>
+    </tr>
+    <tr>
+      <td><a href="https://docs.throwtheswitch.org/vscode-ceedling/latest/troubleshooting/">Troubleshooting</a></td>
+      <td>Common symptoms and messages with their causes and fixes.</td>
+    </tr>
+    <tr>
+      <td><a href="https://docs.throwtheswitch.org/vscode-ceedling/latest/reference/">Reference</a></td>
+      <td>Every setting and command at a glance, each linking to its full entry.</td>
+    </tr>
+  </tbody>
+</table>
 
 ## Project history
 
@@ -112,9 +137,6 @@ The searchable documentation site covers using the extension, troubleshooting, a
 * [Known Issues](docs/KnownIssues.md) — currently open issues, by version.
 * [Breaking Changes](docs/BreakingChanges.md) — what to expect when upgrading across a compatibility boundary.
 
-[manual]: https://docs.throwtheswitch.org/vscode-ceedling/latest/manual/
-[configuration]: https://docs.throwtheswitch.org/vscode-ceedling/latest/manual/configuration/
-[reference]: https://docs.throwtheswitch.org/vscode-ceedling/latest/reference/
 [troubleshooting]: https://docs.throwtheswitch.org/vscode-ceedling/latest/troubleshooting/
 
 ## Troubleshooting
