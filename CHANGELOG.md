@@ -2,7 +2,7 @@
 
 This document is the terse, itemized record of what changed in each release. Its format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). [docs/ReleaseNotes.md](docs/ReleaseNotes.md), [docs/KnownIssues.md](docs/KnownIssues.md), and [docs/BreakingChanges.md](docs/BreakingChanges.md) complete the set.
 
-📄 **The source of this Changelog, correctly formatted, is [CHANGELOG.md on GitHub](https://github.com/ThrowTheSwitch/vscode-ceedling/blob/master/CHANGELOG.md).** Visual Studio Markeplace may not render its formatting properly.
+📄 **The source of this Changelog, correctly formatted, is [CHANGELOG.md on GitHub](https://github.com/ThrowTheSwitch/vscode-ceedling/blob/master/CHANGELOG.md).** Visual Studio Marketplace may not render its formatting properly.
 
 ---
 
