@@ -65,6 +65,7 @@ extra:
 
 extra_css:
   - assets/stylesheets/admonitions.css  # Custom admonition types, e.g. !!! sponsorship
+  - assets/stylesheets/buttons.css      # A row of buttons that fits a phone's width
 
 # Plugins
 plugins:
