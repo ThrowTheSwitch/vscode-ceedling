@@ -39,6 +39,34 @@ The extension brings your Ceedling tests into VS Code’s own testing tools.
 * Keeps the test list current as you edit, add, or remove tests.
 * Reports compiler and linker problems in the editor and the _Problems_ panel, when configured.
 
+<table>
+  <thead>
+    <tr><th colspan="2"><strong>⭐️ New in 2.1.x</strong></th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><a href="https://docs.throwtheswitch.org/vscode-ceedling/latest/manual/code-coverage/">Code coverage</a></td>
+      <td>Display line, branch, and function coverage from Ceedling’s Gcov or Bullseye plugins in VS Code’s own coverage UI.</td>
+    </tr>
+    <tr>
+      <td><a href="https://docs.throwtheswitch.org/vscode-ceedling/latest/manual/running-tests/#test-folders">Test folders</a></td>
+      <td>Optionally display test files nested by directory in VS Code’s <em>Testing</em> view. Run a folder to run every test within it.</td>
+    </tr>
+    <tr>
+      <td><a href="https://docs.throwtheswitch.org/vscode-ceedling/latest/manual/running-tests/#project-labels">Multi-root project labels</a></td>
+      <td>Each project is labelled with its workspace folder or Ceedling project name in the <em>Testing</em> view.</td>
+    </tr>
+    <tr>
+      <td><a href="https://docs.throwtheswitch.org/vscode-ceedling/latest/manual/configuration/#mixins">Ceedling mixins</a></td>
+      <td>From your <em>settings.json</em> modify a Ceedling project’s configuration using a YAML mixin.</td>
+    </tr>
+    <tr>
+      <td><a href="https://docs.throwtheswitch.org/vscode-ceedling/latest/howto/parametrized-tests/">Parameterized tests</a></td>
+      <td>Each case from Unity’s <code>TEST_CASE()</code>, <code>TEST_RANGE()</code>, and now <code>TEST_MATRIX()</code> is listed with its own result.</td>
+    </tr>
+  </tbody>
+</table>
+
 [gcov-plugin]: https://docs.throwtheswitch.org/Ceedling/latest/plugins/gcov/
 [bullseye-plugin]: https://docs.throwtheswitch.org/Ceedling/latest/plugins/bullseye/
 
