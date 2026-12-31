@@ -94,8 +94,8 @@ Most projects need no configuration at all.
 
 # Documentation
 
-# User documentation site
-The documentation site covers using the extension, troubleshooting, and links to the project’s history tracking.
+## Searchable site
+The searchable documentation site covers using the extension, troubleshooting, and links to the project’s history tracking.
 
 | Page | Covers |
 |---|---|
@@ -105,7 +105,7 @@ The documentation site covers using the extension, troubleshooting, and links to
 | [Troubleshooting][troubleshooting] | Common symptoms and messages, with their causes and fixes |
 | [Reference][reference] | Every setting and command at a glance, each linking to its full entry |
 
-# Repository project history
+## Project history
 
 * [Changelog](CHANGELOG.md) — a terse, itemized record of what changed in each release.
 * [Release Notes](docs/ReleaseNotes.md) — the narrative version, with the highlights worth reading before upgrading.
@@ -117,7 +117,7 @@ The documentation site covers using the extension, troubleshooting, and links to
 [reference]: https://docs.throwtheswitch.org/vscode-ceedling/latest/reference/
 [troubleshooting]: https://docs.throwtheswitch.org/vscode-ceedling/latest/troubleshooting/
 
-# Troubleshooting
+## Troubleshooting
 
 Check [Troubleshooting][troubleshooting] and the [Known Issues](docs/KnownIssues.md) first if you think you’ve found a bug. If it isn’t there, please [file a bug report](https://github.com/throwtheswitch/vscode-ceedling/issues).
 
